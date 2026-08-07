@@ -173,55 +173,121 @@ export default function App() {
 
   const canvasDim = getCalculatedCanvasDimensions();
 
-  // Export Canvas as PNG
+  // ─── Helper: fetch any external URL → data-URI (bypasses CORS for html-to-image) ───
+  const urlToDataUri = async (src) => {
+    if (!src || typeof src !== 'string') return src;
+    if (src.startsWith('data:')) return src; // already a data-URI
+    try {
+      const resp = await fetch(src, { mode: 'cors', cache: 'force-cache' });
+      if (!resp.ok) throw new Error('fetch failed');
+      const blob = await resp.blob();
+      return await new Promise((res) => {
+        const fr = new FileReader();
+        fr.onload = () => res(fr.result);
+        fr.readAsDataURL(blob);
+      });
+    } catch {
+      // Fallback: load via Image → canvas (works for permissive CORS servers)
+      return new Promise((res) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const cv = document.createElement('canvas');
+          cv.width = img.naturalWidth || 1;
+          cv.height = img.naturalHeight || 1;
+          cv.getContext('2d')?.drawImage(img, 0, 0);
+          try { res(cv.toDataURL('image/png')); } catch { res(src); }
+        };
+        img.onerror = () => res(src); // give up, use original
+        img.src = src + (src.includes('?') ? '&' : '?') + '_cb=' + Date.now();
+      });
+    }
+  };
+
+  // ─── Helper: pre-load all screen images into data-URIs ───
+  const preloadScreensAsDataUris = async (screenMap) => {
+    const resolve = async (val) => {
+      if (!val) return val;
+      if (Array.isArray(val)) {
+        // Try URLs in order until one succeeds as data-URI
+        for (const url of val) {
+          const uri = await urlToDataUri(url);
+          if (uri && uri.startsWith('data:')) return uri;
+        }
+        return val[0];
+      }
+      return urlToDataUri(val);
+    };
+    return {
+      desktop: await resolve(screenMap.desktop),
+      tablet:  await resolve(screenMap.tablet),
+      mobile:  await resolve(screenMap.mobile),
+    };
+  };
+
+  // Export Canvas as PNG — ratio-aware, CORS-safe, high-resolution
   const handleExportPng = async (overrideTheme = null) => {
     if (!canvasRef.current || isExporting) return;
 
     const previousTheme = deviceTheme;
-    if (overrideTheme) {
-      setDeviceTheme(overrideTheme);
-    }
+    if (overrideTheme) setDeviceTheme(overrideTheme);
 
     setIsExporting(true);
+    const originalScreens = screens; // snapshot before converting to data-URIs
 
     try {
-      // Small timeout to let theme state apply if overridden
-      await new Promise((res) => setTimeout(res, 200));
+      // 1. Pre-convert all external screenshot images to data-URIs to avoid CORS blanking
+      const resolvedScreens = await preloadScreensAsDataUris(screens);
+      // Temporarily swap screens state so SVG images render with data-URIs
+      setScreens(resolvedScreens);
 
+      // 2. Wait two animation frames so React re-renders SVG <image> hrefs with data-URIs
+      await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+      await new Promise((res) => setTimeout(res, 250));
+
+      if (overrideTheme) await new Promise((res) => setTimeout(res, 100));
+
+      // 3. Compute pixel dimensions that match selected aspect ratio
+      //    Target a fixed output width of 2560px (or 1920px for portrait)
+      const { ratio } = canvasDim;
+      const isPortrait = ratio < 1;
+      const exportW = isPortrait ? 1080 : 2560;
+      const exportH = Math.round(exportW / ratio);
+
+      // 4. Calculate scale factor: how much larger is the export vs the on-screen canvas
+      const scaleX = exportW / canvasDim.width;
+
+      // 5. Capture
       const dataUrl = await toPng(canvasRef.current, {
-        quality: 0.98,
-        pixelRatio: 2,
-        width: canvasDim.width,
-        height: canvasDim.height,
-        skipFonts: true, // Speeds up and prevents font CORS issues
+        quality: 1.0,
+        pixelRatio: scaleX,          // renders at true export resolution
+        cacheBust: true,
+        includeQueryParams: true,
+        skipFonts: false,
         filter: (node) => {
-          if (node?.classList && node.classList.contains('no-export')) {
-            return false;
-          }
+          // Strip UI-only elements from export
+          if (node?.classList?.contains('no-export')) return false;
           return true;
-        }
+        },
       });
 
+      // 6. Download
       const link = document.createElement('a');
-      link.download = `mockup-${selectedLayout}-${Date.now()}.png`;
+      link.download = `mockup-${selectedLayout}-${exportW}x${exportH}-${Date.now()}.png`;
       link.href = dataUrl;
       link.click();
 
-      // Trigger celebration confetti
-      confetti({
-        particleCount: 80,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
+      // 7. Celebrate 🎉
+      confetti({ particleCount: 100, spread: 80, origin: { y: 0.6 } });
+
     } catch (err) {
-      console.error('Error generating PNG export:', err);
-      // Fallback alert
-      alert('Mockup image export generated. You can right-click the canvas preview to copy or save!');
+      console.error('[Export PNG] Error:', err);
+      alert(`Export failed: ${err?.message || 'Unknown error'}. Try right-clicking the canvas to save manually.`);
     } finally {
       setIsExporting(false);
-      if (overrideTheme) {
-        setDeviceTheme(previousTheme);
-      }
+      if (overrideTheme) setDeviceTheme(previousTheme);
+      // Restore original screens with their URL arrays (for fallback retry logic)
+      setTimeout(() => setScreens(originalScreens), 300);
     }
   };
 
