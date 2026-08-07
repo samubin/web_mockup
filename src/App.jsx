@@ -112,6 +112,12 @@ export default function App() {
         pixelRatio: 2,
         // Removed cacheBust: true because it appends query params which break CORS for some CDNs
         skipFonts: true, // Speeds up and prevents font CORS issues
+        filter: (node) => {
+          if (node?.classList && node.classList.contains('no-export')) {
+            return false;
+          }
+          return true;
+        }
       });
 
       const link = document.createElement('a');
@@ -197,8 +203,8 @@ export default function App() {
             }}
           >
             {/* ── Cloudflare / Error Banner ── */}
-            {screenshotError && (
-              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 flex items-start gap-3 bg-amber-950/90 border border-amber-500/50 backdrop-blur-md rounded-xl px-4 py-3 shadow-xl max-w-md w-full mx-4">
+            {screenshotError && !isExporting && (
+              <div className="no-export absolute top-3 left-1/2 -translate-x-1/2 z-50 flex items-start gap-3 bg-amber-950/90 border border-amber-500/50 backdrop-blur-md rounded-xl px-4 py-3 shadow-xl max-w-md w-full mx-4">
                 <Shield className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
                   <p className="text-amber-300 text-xs font-semibold mb-0.5">
@@ -243,7 +249,7 @@ export default function App() {
                   deviceTheme={deviceTheme}
                   onDownloadDark={() => handleExportPng('dark')}
                   onDownloadLight={() => handleExportPng('light')}
-                  showDownloadButtons={true}
+                  showDownloadButtons={!isExporting}
                 />
               </div>
             )}

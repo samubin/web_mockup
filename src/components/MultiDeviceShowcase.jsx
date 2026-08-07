@@ -56,7 +56,7 @@ export const MultiDeviceShowcase = ({
 
       {/* ── Download Buttons ── */}
       {showDownloadButtons && (
-        <div className="flex flex-wrap items-center justify-center gap-3 flex-shrink-0 z-40">
+        <div className="no-export flex flex-wrap items-center justify-center gap-3 flex-shrink-0 z-40">
           <button
             onClick={onDownloadDark}
             className="flex items-center space-x-2 px-4 py-2 md:px-5 md:py-2.5 rounded-lg bg-[#273546] hover:bg-[#32455b] text-white text-xs md:text-sm font-semibold tracking-wide shadow-lg border border-[#3c4e65] transition-all transform active:scale-95 cursor-pointer"
