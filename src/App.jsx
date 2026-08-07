@@ -246,7 +246,7 @@ export default function App() {
 
             {/* ── Inner 3D Transformation Stage ── */}
             <div
-              className="w-full h-full flex items-center justify-center relative transition-transform duration-150"
+              className="w-full h-full max-w-full max-h-full flex items-center justify-center relative transition-transform duration-150"
               style={{
                 transform: `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(${scale})`,
                 transformStyle: 'preserve-3d',
@@ -254,7 +254,7 @@ export default function App() {
             >
               {/* 1. All-in-One Multi-Device Layout */}
               {selectedLayout === 'multi' && (
-                <div className="w-full h-full flex items-center justify-center">
+                <div className="w-full h-full max-w-full max-h-full flex items-center justify-center">
                   <MultiDeviceShowcase 
                     screens={screens}
                     deviceTheme={deviceTheme}
@@ -267,8 +267,8 @@ export default function App() {
 
               {/* 2. Laptop & Mobile Duo */}
               {selectedLayout === 'duo' && (
-                <div className="w-full max-w-4xl flex items-end justify-center gap-4 select-none px-10">
-                  <div className="flex-1 max-w-[70%] transition-transform hover:scale-[1.01]">
+                <div className="w-full max-w-4xl max-h-full flex items-end justify-center gap-4 select-none px-6">
+                  <div className="flex-1 max-w-[70%] max-h-full transition-transform hover:scale-[1.01]">
                     <MacBookFrame imageSrc={screens.desktop} theme={deviceTheme} />
                   </div>
                   <div className="w-[20%] mb-2 z-20 transition-transform hover:scale-[1.03]">
@@ -279,7 +279,7 @@ export default function App() {
 
               {/* 3. Safari Window Frame */}
               {selectedLayout === 'browser' && (
-                <div className="w-full max-w-4xl px-6">
+                <div className="w-full max-w-4xl max-h-full px-6 flex items-center justify-center">
                   <SafariWindowFrame 
                     imageSrc={screens.desktop} 
                     url={activeUrl || 'https://espn.com'} 
@@ -290,22 +290,22 @@ export default function App() {
 
               {/* 4. iMac Focus */}
               {selectedLayout === 'imac' && (
-                <div className="w-full max-w-3xl px-16 flex justify-center">
+                <div className="w-full max-w-3xl max-h-full px-6 flex items-center justify-center">
                   <IMacFrame imageSrc={screens.desktop} theme={deviceTheme} />
                 </div>
               )}
 
               {/* 5. MacBook Focus */}
               {selectedLayout === 'macbook' && (
-                <div className="w-full max-w-3xl px-14 flex justify-center">
+                <div className="w-full max-w-3xl max-h-full px-6 flex items-center justify-center">
                   <MacBookFrame imageSrc={screens.desktop} theme={deviceTheme} />
                 </div>
               )}
 
               {/* 6. iPhone Focus */}
               {selectedLayout === 'iphone' && (
-                <div className="h-full flex items-center justify-center">
-                  <div style={{ maxHeight: '75%', maxWidth: 300 }}>
+                <div className="w-full h-full max-h-full flex items-center justify-center p-2">
+                  <div style={{ maxHeight: '90%', maxWidth: 280, width: '100%' }}>
                     <IPhoneFrame imageSrc={screens.mobile || screens.desktop} theme={deviceTheme} />
                   </div>
                 </div>
@@ -313,8 +313,8 @@ export default function App() {
 
               {/* 7. iPad Focus */}
               {selectedLayout === 'ipad' && (
-                <div className="h-full flex items-center justify-center">
-                  <div style={{ maxHeight: '75%', maxWidth: 420 }}>
+                <div className="w-full h-full max-h-full flex items-center justify-center p-2">
+                  <div style={{ maxHeight: '90%', maxWidth: 380, width: '100%' }}>
                     <IPadFrame imageSrc={screens.tablet || screens.desktop} theme={deviceTheme} />
                   </div>
                 </div>
