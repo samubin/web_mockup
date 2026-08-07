@@ -28,12 +28,15 @@ export default function App() {
   const [selectedLayout, setSelectedLayout] = useState('multi');
   const [deviceTheme, setDeviceTheme] = useState('dark'); // 'dark' or 'light'
   const [bgPreset, setBgPreset] = useState('cyber');
-  const [customBg, setCustomBg] = useState(null);
+  const [customBgColor, setCustomBgColor] = useState('#161622');
+  const [customBgImage, setCustomBgImage] = useState(null);
   const [aspectRatio, setAspectRatio] = useState('auto');
   const [padding, setPadding] = useState(40);
   const [rotateX, setRotateX] = useState(0);
   const [rotateY, setRotateY] = useState(0);
+  const [rotateZ, setRotateZ] = useState(0);
   const [scale, setScale] = useState(1);
+  const [shadowIntensity, setShadowIntensity] = useState(50);
   const [provider, setProvider] = useState('microlink');
   // Cloudflare / load error state
   const [screenshotError, setScreenshotError] = useState(null); // null | 'cloudflare' | 'error'
@@ -145,7 +148,19 @@ export default function App() {
 
   // Get active background CSS class
   const activeBgObj = BACKGROUND_PRESETS.find((b) => b.id === bgPreset);
-  const activeBgClass = activeBgObj ? activeBgObj.class : 'bg-slate-900';
+  const activeBgClass = (bgPreset !== 'customColor' && bgPreset !== 'customImage') ? (activeBgObj ? activeBgObj.class : 'bg-slate-900') : '';
+
+  const getCanvasBgStyle = () => {
+    if (bgPreset === 'customColor') return { backgroundColor: customBgColor };
+    if (bgPreset === 'customImage' && customBgImage) {
+      return {
+        backgroundImage: `url(${customBgImage})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center'
+      };
+    }
+    return {};
+  };
 
   return (
     <div className="flex flex-col min-h-screen bg-[#0d0d12] text-gray-100 font-sans">
@@ -172,8 +187,10 @@ export default function App() {
           setDeviceTheme={setDeviceTheme}
           bgPreset={bgPreset}
           setBgPreset={setBgPreset}
-          customBg={customBg}
-          setCustomBg={setCustomBg}
+          customBgColor={customBgColor}
+          setCustomBgColor={setCustomBgColor}
+          customBgImage={customBgImage}
+          setCustomBgImage={setCustomBgImage}
           aspectRatio={aspectRatio}
           setAspectRatio={setAspectRatio}
           padding={padding}
@@ -182,8 +199,12 @@ export default function App() {
           setRotateX={setRotateX}
           rotateY={rotateY}
           setRotateY={setRotateY}
+          rotateZ={rotateZ}
+          setRotateZ={setRotateZ}
           scale={scale}
           setScale={setScale}
+          shadowIntensity={shadowIntensity}
+          setShadowIntensity={setShadowIntensity}
           provider={provider}
           setProvider={setProvider}
         />
@@ -196,11 +217,12 @@ export default function App() {
             ref={canvasRef}
             className={`relative flex items-center justify-center transition-all duration-300 shadow-2xl overflow-hidden ${activeBgClass}`}
             style={{
+              ...getCanvasBgStyle(),
               padding: `${padding}px`,
-              aspectRatio: aspectRatio === '16:9' ? '16/9' : aspectRatio === '4:3' ? '4/3' : aspectRatio === '1:1' ? '1/1' : undefined,
+              aspectRatio: aspectRatio === '16:9' ? '16/9' : aspectRatio === '4:3' ? '4/3' : aspectRatio === '1:1' ? '1/1' : aspectRatio === '9:16' ? '9/16' : undefined,
               width: '100%',
               height: aspectRatio === 'auto' ? '100%' : undefined,
-              maxWidth: aspectRatio === '1:1' ? '720px' : aspectRatio === '4:3' ? '880px' : aspectRatio === '16:9' ? '1050px' : '100%',
+              maxWidth: aspectRatio === '1:1' ? '720px' : aspectRatio === '4:3' ? '880px' : aspectRatio === '16:9' ? '1050px' : aspectRatio === '9:16' ? '450px' : '100%',
               maxHeight: '100%',
               margin: 'auto',
             }}
@@ -215,7 +237,7 @@ export default function App() {
                   </p>
                   <p className="text-amber-200/70 text-[11px] leading-relaxed">
                     {screenshotError === 'cloudflare'
-                      ? 'এই সাইটটি Cloudflare দিয়ে protect করা — automatic screenshot নেওয়া সম্ভব নয়। নিচের option ব্যবহার করুন:'
+                      ? 'এই সাইটটি Cloudflare দিয়ে protect করা — automatic screenshot নেওয়া সম্ভব নয়। নিচের option ব্যবহার করুন:'
                       : 'Screenshot load হয়নি। অন্য provider try করুন বা manually upload করুন।'}
                   </p>
                   <div className="flex flex-wrap gap-2 mt-2">
@@ -248,8 +270,9 @@ export default function App() {
             <div
               className="w-full h-full max-w-full max-h-full flex items-center justify-center relative transition-transform duration-150"
               style={{
-                transform: `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(${scale})`,
+                transform: `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg) scale(${scale})`,
                 transformStyle: 'preserve-3d',
+                filter: shadowIntensity > 0 ? `drop-shadow(0 ${shadowIntensity * 0.3}px ${shadowIntensity * 0.6}px rgba(0,0,0,${shadowIntensity * 0.0075}))` : 'none'
               }}
             >
               {/* 1. All-in-One Multi-Device Layout */}

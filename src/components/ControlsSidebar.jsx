@@ -46,8 +46,10 @@ export const ControlsSidebar = ({
   setDeviceTheme,
   bgPreset,
   setBgPreset,
-  customBg,
-  setCustomBg,
+  customBgColor,
+  setCustomBgColor,
+  customBgImage,
+  setCustomBgImage,
   aspectRatio,
   setAspectRatio,
   padding,
@@ -56,8 +58,12 @@ export const ControlsSidebar = ({
   setRotateX,
   rotateY,
   setRotateY,
+  rotateZ,
+  setRotateZ,
   scale,
   setScale,
+  shadowIntensity,
+  setShadowIntensity,
   provider,
   setProvider
 }) => {
@@ -302,6 +308,29 @@ export const ControlsSidebar = ({
         {/* TAB 4: STUDIO & 3D CONTROLS */}
         {activeTab === 'studio' && (
           <div className="space-y-6 animate-fadeIn">
+            {/* Reset All Studio Button */}
+            <div className="flex justify-between items-center bg-[#1a1a24] p-2.5 rounded-xl border border-[#2e2e3f]">
+              <span className="text-xs font-semibold text-gray-300">Studio & 3D Controls</span>
+              <button
+                onClick={() => {
+                  setBgPreset('cyber');
+                  setCustomBgColor('#161622');
+                  setCustomBgImage(null);
+                  setAspectRatio('auto');
+                  setRotateX(0);
+                  setRotateY(0);
+                  setRotateZ(0);
+                  setScale(1);
+                  setPadding(40);
+                  setShadowIntensity(50);
+                }}
+                className="px-2.5 py-1 bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-400 rounded-md text-[10px] font-semibold border border-indigo-500/30 transition-all flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3" />
+                Reset All
+              </button>
+            </div>
+
             {/* Background Style Presets */}
             <div className="space-y-3">
               <label className="text-xs font-semibold text-gray-300 uppercase tracking-wider block">
@@ -313,37 +342,77 @@ export const ControlsSidebar = ({
                   <button
                     key={preset.id}
                     onClick={() => setBgPreset(preset.id)}
-                    className={`h-12 rounded-xl p-2 border flex items-center justify-between text-xs font-medium transition-all overflow-hidden ${preset.class} ${
+                    className={`h-11 rounded-xl p-2 border flex items-center justify-between text-xs font-medium transition-all overflow-hidden ${preset.class} ${
                       bgPreset === preset.id
-                        ? 'ring-2 ring-indigo-400 border-white'
+                        ? 'ring-2 ring-indigo-400 border-white shadow-lg'
                         : 'border-[#333346] opacity-80 hover:opacity-100'
                     }`}
                   >
                     <span className="truncate drop-shadow-md px-1">{preset.name}</span>
-                    {bgPreset === preset.id && <Check className="w-4 h-4 text-indigo-400 flex-shrink-0" />}
+                    {bgPreset === preset.id && <Check className="w-3.5 h-3.5 text-indigo-400 flex-shrink-0" />}
                   </button>
                 ))}
+              </div>
+
+              {/* Custom Color & Wallpaper Options */}
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#2a2a38]">
+                {/* Solid Color Picker */}
+                <div className={`flex items-center gap-2 p-2 bg-[#1a1a24] rounded-xl border transition-all ${bgPreset === 'customColor' ? 'border-indigo-500 ring-1 ring-indigo-500/50' : 'border-[#2e2e3f]'}`}>
+                  <input
+                    type="color"
+                    value={customBgColor}
+                    onChange={(e) => {
+                      setCustomBgColor(e.target.value);
+                      setBgPreset('customColor');
+                    }}
+                    className="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-0"
+                  />
+                  <span className="text-xs text-gray-300 font-medium">Solid Color</span>
+                </div>
+
+                {/* Upload Custom Image Wallpaper */}
+                <label className={`relative flex items-center justify-center gap-1.5 p-2 bg-[#1a1a24] hover:bg-[#222230] rounded-xl border cursor-pointer text-xs text-indigo-300 font-medium transition-all ${bgPreset === 'customImage' ? 'border-indigo-500 ring-1 ring-indigo-500/50' : 'border-[#2e2e3f]'}`}>
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Bg Wallpaper</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                          setCustomBgImage(ev.target.result);
+                          setBgPreset('customImage');
+                        };
+                        reader.readAsDataURL(file);
+                      }
+                    }}
+                    className="hidden"
+                  />
+                </label>
               </div>
             </div>
 
             {/* Canvas Aspect Ratio */}
-            <div className="space-y-2">
+            <div className="space-y-2 border-t border-[#2a2a38] pt-4">
               <label className="text-xs font-semibold text-gray-300 uppercase tracking-wider block">
                 Canvas Aspect Ratio
               </label>
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-5 gap-1">
                 {[
-                  { id: '16:9', name: '16:9 HD' },
-                  { id: '4:3', name: '4:3 Dribbble' },
-                  { id: '1:1', name: '1:1 Square' },
-                  { id: 'auto', name: 'Auto Fit' }
+                  { id: '16:9', name: '16:9' },
+                  { id: '4:3', name: '4:3' },
+                  { id: '1:1', name: '1:1' },
+                  { id: '9:16', name: '9:16' },
+                  { id: 'auto', name: 'Auto' }
                 ].map((ratio) => (
                   <button
                     key={ratio.id}
                     onClick={() => setAspectRatio(ratio.id)}
-                    className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all ${
+                    className={`py-1.5 px-1 rounded-lg text-xs font-medium border text-center transition-all ${
                       aspectRatio === ratio.id
-                        ? 'bg-indigo-600 border-indigo-500 text-white'
+                        ? 'bg-indigo-600 border-indigo-500 text-white shadow-md'
                         : 'bg-[#1f1f2b] border-[#303042] text-gray-400 hover:text-gray-200'
                     }`}
                   >
@@ -357,37 +426,53 @@ export const ControlsSidebar = ({
             <div className="space-y-4 border-t border-[#2a2a38] pt-4">
               <label className="text-xs font-semibold text-gray-300 uppercase tracking-wider flex items-center space-x-1.5">
                 <Sliders className="w-3.5 h-3.5 text-indigo-400" />
-                <span>3D Rotation & Zoom</span>
+                <span>3D Rotation & Elevation</span>
               </label>
 
-              {/* Rotate X */}
+              {/* Rotate X (Tilt X) */}
               <div className="space-y-1">
                 <div className="flex justify-between text-xs text-gray-400">
                   <span>Tilt X: {rotateX}°</span>
-                  <button onClick={() => setRotateX(0)} className="text-[10px] text-indigo-400 hover:underline">Reset</button>
+                  <button onClick={() => setRotateX(0)} className="text-[10px] text-indigo-400 hover:underline cursor-pointer">Reset</button>
                 </div>
                 <input
                   type="range"
-                  min="-30"
-                  max="30"
+                  min="-40"
+                  max="40"
                   value={rotateX}
                   onChange={(e) => setRotateX(Number(e.target.value))}
                   className="w-full accent-indigo-500 h-1.5 bg-[#2a2a38] rounded-lg cursor-pointer"
                 />
               </div>
 
-              {/* Rotate Y */}
+              {/* Rotate Y (Tilt Y) */}
               <div className="space-y-1">
                 <div className="flex justify-between text-xs text-gray-400">
                   <span>Tilt Y: {rotateY}°</span>
-                  <button onClick={() => setRotateY(0)} className="text-[10px] text-indigo-400 hover:underline">Reset</button>
+                  <button onClick={() => setRotateY(0)} className="text-[10px] text-indigo-400 hover:underline cursor-pointer">Reset</button>
                 </div>
                 <input
                   type="range"
-                  min="-30"
-                  max="30"
+                  min="-40"
+                  max="40"
                   value={rotateY}
                   onChange={(e) => setRotateY(Number(e.target.value))}
+                  className="w-full accent-indigo-500 h-1.5 bg-[#2a2a38] rounded-lg cursor-pointer"
+                />
+              </div>
+
+              {/* Rotate Z (Roll Angle) */}
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs text-gray-400">
+                  <span>Roll Z: {rotateZ}°</span>
+                  <button onClick={() => setRotateZ(0)} className="text-[10px] text-indigo-400 hover:underline cursor-pointer">Reset</button>
+                </div>
+                <input
+                  type="range"
+                  min="-25"
+                  max="25"
+                  value={rotateZ}
+                  onChange={(e) => setRotateZ(Number(e.target.value))}
                   className="w-full accent-indigo-500 h-1.5 bg-[#2a2a38] rounded-lg cursor-pointer"
                 />
               </div>
@@ -396,15 +481,31 @@ export const ControlsSidebar = ({
               <div className="space-y-1">
                 <div className="flex justify-between text-xs text-gray-400">
                   <span>Scale Zoom: {scale}x</span>
-                  <button onClick={() => setScale(1)} className="text-[10px] text-indigo-400 hover:underline">Reset</button>
+                  <button onClick={() => setScale(1)} className="text-[10px] text-indigo-400 hover:underline cursor-pointer">Reset</button>
                 </div>
                 <input
                   type="range"
-                  min="0.6"
-                  max="1.4"
+                  min="0.5"
+                  max="1.5"
                   step="0.05"
                   value={scale}
                   onChange={(e) => setScale(Number(e.target.value))}
+                  className="w-full accent-indigo-500 h-1.5 bg-[#2a2a38] rounded-lg cursor-pointer"
+                />
+              </div>
+
+              {/* 3D Drop Shadow Elevation */}
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs text-gray-400">
+                  <span>3D Drop Shadow: {shadowIntensity}%</span>
+                  <button onClick={() => setShadowIntensity(50)} className="text-[10px] text-indigo-400 hover:underline cursor-pointer">Reset</button>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={shadowIntensity}
+                  onChange={(e) => setShadowIntensity(Number(e.target.value))}
                   className="w-full accent-indigo-500 h-1.5 bg-[#2a2a38] rounded-lg cursor-pointer"
                 />
               </div>
@@ -413,11 +514,12 @@ export const ControlsSidebar = ({
               <div className="space-y-1">
                 <div className="flex justify-between text-xs text-gray-400">
                   <span>Canvas Padding: {padding}px</span>
+                  <button onClick={() => setPadding(40)} className="text-[10px] text-indigo-400 hover:underline cursor-pointer">Reset</button>
                 </div>
                 <input
                   type="range"
-                  min="10"
-                  max="100"
+                  min="0"
+                  max="120"
                   value={padding}
                   onChange={(e) => setPadding(Number(e.target.value))}
                   className="w-full accent-indigo-500 h-1.5 bg-[#2a2a38] rounded-lg cursor-pointer"
