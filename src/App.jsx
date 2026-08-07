@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { Header } from './components/Header';
 import { ControlsSidebar, BACKGROUND_PRESETS } from './components/ControlsSidebar';
 import { MultiDeviceShowcase } from './components/MultiDeviceShowcase';
@@ -9,10 +9,10 @@ import {
   IPhoneFrame, 
   SafariWindowFrame 
 } from './components/DeviceFrames';
-import { getScreenshotUrls, DEFAULT_DEMO_SCREENS, DEFAULT_URL } from './services/screenshotService';
+import { getScreenshotUrls, DEFAULT_DEMO_SCREENS, DEFAULT_URL, mightBeCloudflared } from './services/screenshotService';
 import { toPng } from 'html-to-image';
 import confetti from 'canvas-confetti';
-import { Download, Sparkles, RefreshCw } from 'lucide-react';
+import { Download, RefreshCw, AlertTriangle, Upload, Shield } from 'lucide-react';
 
 export default function App() {
   // State
@@ -35,6 +35,8 @@ export default function App() {
   const [rotateY, setRotateY] = useState(0);
   const [scale, setScale] = useState(1);
   const [provider, setProvider] = useState('microlink');
+  // Cloudflare / load error state
+  const [screenshotError, setScreenshotError] = useState(null); // null | 'cloudflare' | 'error'
 
   // Canvas export reference
   const canvasRef = useRef(null);
@@ -44,23 +46,30 @@ export default function App() {
     if (!urlToFetch || !urlToFetch.trim()) return;
 
     setIsLoadingScreenshot(true);
+    setScreenshotError(null);
     const urls = getScreenshotUrls(urlToFetch);
 
     if (urls) {
-      // Set screenshot URLs with fallback options based on selected provider
       const pIndex = selectedProvider === 'microlink' ? 0 : selectedProvider === 'mshots' ? 1 : 2;
       setScreens({
         desktop: urls.desktop[pIndex],
         tablet: urls.tablet[pIndex],
-        mobile: urls.mobile[pIndex]
+        // Mobile ALWAYS uses Microlink (index 0) — only provider with real mobile rendering
+        mobile: urls.mobile[0]
       });
       setActiveUrl(urlToFetch);
+
+      // Warn if site is likely Cloudflare-protected
+      if (mightBeCloudflared(urlToFetch)) {
+        setTimeout(() => {
+          setScreenshotError('cloudflare');
+          setIsLoadingScreenshot(false);
+        }, 4000);
+        return;
+      }
     }
-    
-    // Brief loading delay simulation for UX feedback
-    setTimeout(() => {
-      setIsLoadingScreenshot(false);
-    }, 1200);
+
+    setTimeout(() => setIsLoadingScreenshot(false), 1500);
   };
 
   // Handle custom image upload
@@ -184,6 +193,45 @@ export default function App() {
               transformStyle: 'preserve-3d',
             }}
           >
+            {/* ── Cloudflare / Error Banner ── */}
+            {screenshotError && (
+              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 flex items-start gap-3 bg-amber-950/90 border border-amber-500/50 backdrop-blur-md rounded-xl px-4 py-3 shadow-xl max-w-md w-full mx-4">
+                <Shield className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-amber-300 text-xs font-semibold mb-0.5">
+                    {screenshotError === 'cloudflare' ? 'Cloudflare Protection Detected' : 'Screenshot Failed'}
+                  </p>
+                  <p className="text-amber-200/70 text-[11px] leading-relaxed">
+                    {screenshotError === 'cloudflare'
+                      ? 'এই সাইটটি Cloudflare দিয়ে protect করা — automatic screenshot নেওয়া সম্ভব নয়। নিচের option ব্যবহার করুন:'
+                      : 'Screenshot load হয়নি। অন্য provider try করুন বা manually upload করুন।'}
+                  </p>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    <button
+                      onClick={() => { setScreenshotError(null); document.querySelector('input[type="file"]')?.click(); }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 rounded-lg text-amber-300 text-[11px] font-semibold transition-all"
+                    >
+                      <Upload className="w-3 h-3" />
+                      Upload Screenshot Manually
+                    </button>
+                    <button
+                      onClick={() => { setScreenshotError(null); handleFetchScreenshot(activeUrl, provider === 'microlink' ? 'mshots' : 'thumio'); }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1a1a2e]/60 hover:bg-[#1a1a2e] border border-white/10 rounded-lg text-gray-300 text-[11px] font-semibold transition-all"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      Try Different Provider
+                    </button>
+                    <button
+                      onClick={() => setScreenshotError(null)}
+                      className="px-3 py-1.5 text-gray-500 hover:text-gray-300 text-[11px] transition-all"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* 1. All-in-One Multi-Device Layout */}
             {selectedLayout === 'multi' && (
               <div className="w-full h-full flex items-center justify-center">
