@@ -48,7 +48,7 @@ export default function App() {
     setIsLoadingScreenshot(true);
     setScreenshotError(null);
 
-    const pIndex = selectedProvider === 'microlink' ? 0 : selectedProvider === 'mshots' ? 1 : 2;
+    const pIndex = selectedProvider === 'microlink' ? 0 : selectedProvider === 'sshot' ? 1 : selectedProvider === 'thumio' ? 2 : 3;
     const desktopFallbacks = getFallbackUrls(urlToFetch, 'desktop', pIndex);
     const tabletFallbacks = getFallbackUrls(urlToFetch, 'tablet', pIndex);
     const mobileFallbacks = getFallbackUrls(urlToFetch, 'mobile', pIndex);

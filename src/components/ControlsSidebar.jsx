@@ -180,8 +180,9 @@ export const ControlsSidebar = ({
                 }}
                 className="w-full bg-[#1a1a24] border border-[#2e2e3f] text-gray-300 text-xs rounded-lg py-2 px-3 focus:outline-none focus:border-indigo-500"
               >
-                <option value="microlink">Microlink API (Best Quality)</option>
-                <option value="thumio">Thum.io (Fastest)</option>
+                <option value="microlink">Microlink API (True Mobile Viewport & HD)</option>
+                <option value="sshot">s-shot API (True Mobile/Tablet Render)</option>
+                <option value="thumio">Thum.io (Responsive Viewport)</option>
                 <option value="mshots">WordPress mShots (Reliable)</option>
               </select>
             </div>
