@@ -110,10 +110,15 @@ export default function App() {
       // Small timeout to let theme state apply if overridden
       await new Promise((res) => setTimeout(res, 200));
 
+      const rect = canvasRef.current.getBoundingClientRect();
+      const exportWidth = Math.round(rect.width);
+      const exportHeight = Math.round(rect.height);
+
       const dataUrl = await toPng(canvasRef.current, {
         quality: 0.98,
         pixelRatio: 2,
-        // Removed cacheBust: true because it appends query params which break CORS for some CDNs
+        width: exportWidth,
+        height: exportHeight,
         skipFonts: true, // Speeds up and prevents font CORS issues
         filter: (node) => {
           if (node?.classList && node.classList.contains('no-export')) {
@@ -161,6 +166,35 @@ export default function App() {
     }
     return {};
   };
+
+  // Get responsive ratio & sizing spec for Canvas
+  const getCanvasRatioSpec = () => {
+    if (aspectRatio === '16:9') return { aspectRatio: '16/9', maxWidth: '960px' };
+    if (aspectRatio === '4:3') return { aspectRatio: '4/3', maxWidth: '840px' };
+    if (aspectRatio === '1:1') return { aspectRatio: '1/1', maxWidth: '700px' };
+    if (aspectRatio === '9:16') return { aspectRatio: '9/16', maxWidth: '420px' };
+
+    // Auto mode – tight smart fitting per layout
+    switch (selectedLayout) {
+      case 'iphone':
+        return { aspectRatio: '9/14', maxWidth: '380px' };
+      case 'ipad':
+        return { aspectRatio: '4/3', maxWidth: '540px' };
+      case 'macbook':
+        return { aspectRatio: '16/10', maxWidth: '780px' };
+      case 'imac':
+        return { aspectRatio: '16/11', maxWidth: '800px' };
+      case 'browser':
+        return { aspectRatio: '16/10', maxWidth: '820px' };
+      case 'duo':
+        return { aspectRatio: '16/10', maxWidth: '860px' };
+      case 'multi':
+      default:
+        return { aspectRatio: '16/10', maxWidth: '920px' };
+    }
+  };
+
+  const canvasRatioSpec = getCanvasRatioSpec();
 
   return (
     <div className="flex flex-col min-h-screen bg-[#0d0d12] text-gray-100 font-sans">
@@ -218,63 +252,76 @@ export default function App() {
             className={`relative flex items-center justify-center transition-all duration-300 shadow-2xl overflow-hidden ${activeBgClass}`}
             style={{
               ...getCanvasBgStyle(),
-              padding: `${padding}px`,
-              aspectRatio: aspectRatio === '16:9' ? '16/9' : aspectRatio === '4:3' ? '4/3' : aspectRatio === '1:1' ? '1/1' : aspectRatio === '9:16' ? '9/16' : undefined,
+              boxSizing: 'border-box',
+              padding: 0,
+              aspectRatio: canvasRatioSpec.aspectRatio,
+              maxWidth: canvasRatioSpec.maxWidth,
               width: '100%',
-              height: aspectRatio === 'auto' ? '100%' : undefined,
-              maxWidth: aspectRatio === '1:1' ? '720px' : aspectRatio === '4:3' ? '880px' : aspectRatio === '16:9' ? '1050px' : aspectRatio === '9:16' ? '450px' : '100%',
               maxHeight: '100%',
               margin: 'auto',
             }}
           >
-            {/* ── Cloudflare / Error Banner ── */}
-            {screenshotError && !isExporting && (
-              <div className="no-export absolute top-3 left-1/2 -translate-x-1/2 z-50 flex items-start gap-3 bg-amber-950/90 border border-amber-500/50 backdrop-blur-md rounded-xl px-4 py-3 shadow-xl max-w-md w-full mx-4">
-                <Shield className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-amber-300 text-xs font-semibold mb-0.5">
-                    {screenshotError === 'cloudflare' ? 'Cloudflare Protection Detected' : 'Screenshot Failed'}
-                  </p>
-                  <p className="text-amber-200/70 text-[11px] leading-relaxed">
-                    {screenshotError === 'cloudflare'
-                      ? 'এই সাইটটি Cloudflare দিয়ে protect করা — automatic screenshot নেওয়া সম্ভব নয়। নিচের option ব্যবহার করুন:'
-                      : 'Screenshot load হয়নি। অন্য provider try করুন বা manually upload করুন।'}
-                  </p>
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    <button
-                      onClick={() => { setScreenshotError(null); document.querySelector('input[type="file"]')?.click(); }}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 rounded-lg text-amber-300 text-[11px] font-semibold transition-all"
-                    >
-                      <Upload className="w-3 h-3" />
-                      Upload Screenshot Manually
-                    </button>
-                    <button
-                      onClick={() => { setScreenshotError(null); handleFetchScreenshot(activeUrl, provider === 'microlink' ? 'mshots' : 'thumio'); }}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1a1a2e]/60 hover:bg-[#1a1a2e] border border-white/10 rounded-lg text-gray-300 text-[11px] font-semibold transition-all"
-                    >
-                      <RefreshCw className="w-3 h-3" />
-                      Try Different Provider
-                    </button>
-                    <button
-                      onClick={() => setScreenshotError(null)}
-                      className="px-3 py-1.5 text-gray-500 hover:text-gray-300 text-[11px] transition-all"
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ── Inner 3D Transformation Stage ── */}
+            {/* ── Inner Padded Box ── */}
             <div
-              className="w-full h-full max-w-full max-h-full flex items-center justify-center relative transition-transform duration-150"
+              className="w-full h-full flex items-center justify-center relative overflow-hidden"
               style={{
-                transform: `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg) scale(${scale})`,
-                transformStyle: 'preserve-3d',
-                filter: shadowIntensity > 0 ? `drop-shadow(0 ${shadowIntensity * 0.3}px ${shadowIntensity * 0.6}px rgba(0,0,0,${shadowIntensity * 0.0075}))` : 'none'
+                padding: `${padding}px`,
+                boxSizing: 'border-box',
+                width: '100%',
+                height: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
             >
+              {/* ── Cloudflare / Error Banner ── */}
+              {screenshotError && !isExporting && (
+                <div className="no-export absolute top-3 left-1/2 -translate-x-1/2 z-50 flex items-start gap-3 bg-amber-950/90 border border-amber-500/50 backdrop-blur-md rounded-xl px-4 py-3 shadow-xl max-w-md w-full mx-4">
+                  <Shield className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-amber-300 text-xs font-semibold mb-0.5">
+                      {screenshotError === 'cloudflare' ? 'Cloudflare Protection Detected' : 'Screenshot Failed'}
+                    </p>
+                    <p className="text-amber-200/70 text-[11px] leading-relaxed">
+                      {screenshotError === 'cloudflare'
+                        ? 'এই সাইটটি Cloudflare দিয়ে protect করা — automatic screenshot নেওয়া সম্ভব নয়। নিচের option ব্যবহার করুন:'
+                        : 'Screenshot load হয়নি। অন্য provider try করুন বা manually upload করুন।'}
+                    </p>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      <button
+                        onClick={() => { setScreenshotError(null); document.querySelector('input[type="file"]')?.click(); }}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 rounded-lg text-amber-300 text-[11px] font-semibold transition-all"
+                      >
+                        <Upload className="w-3 h-3" />
+                        Upload Screenshot Manually
+                      </button>
+                      <button
+                        onClick={() => { setScreenshotError(null); handleFetchScreenshot(activeUrl, provider === 'microlink' ? 'mshots' : 'thumio'); }}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1a1a2e]/60 hover:bg-[#1a1a2e] border border-white/10 rounded-lg text-gray-300 text-[11px] font-semibold transition-all"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        Try Different Provider
+                      </button>
+                      <button
+                        onClick={() => setScreenshotError(null)}
+                        className="px-3 py-1.5 text-gray-500 hover:text-gray-300 text-[11px] transition-all"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ── Inner 3D Transformation Stage ── */}
+              <div
+                className="w-full h-full max-w-full max-h-full flex items-center justify-center relative transition-transform duration-150"
+                style={{
+                  transform: `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg) scale(${scale})`,
+                  transformStyle: 'preserve-3d',
+                  filter: shadowIntensity > 0 ? `drop-shadow(0 ${shadowIntensity * 0.3}px ${shadowIntensity * 0.6}px rgba(0,0,0,${shadowIntensity * 0.0075}))` : 'none'
+                }}
+              >
               {/* 1. All-in-One Multi-Device Layout */}
               {selectedLayout === 'multi' && (
                 <div className="w-full h-full max-w-full max-h-full flex items-center justify-center">
@@ -344,8 +391,9 @@ export default function App() {
               )}
             </div>
           </div>
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
-  );
+  </div>
+);
 }
