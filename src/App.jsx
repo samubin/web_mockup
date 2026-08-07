@@ -369,9 +369,6 @@ export default function App() {
                   <MultiDeviceShowcase 
                     screens={screens}
                     deviceTheme={deviceTheme}
-                    onDownloadDark={() => handleExportPng('dark')}
-                    onDownloadLight={() => handleExportPng('light')}
-                    showDownloadButtons={!isExporting}
                   />
                 </div>
               )}

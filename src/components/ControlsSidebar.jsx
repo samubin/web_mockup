@@ -93,8 +93,8 @@ export const ControlsSidebar = ({
 
       {/* Main Controls Content: Always visible on desktop, collapsible on mobile */}
       <div className={`${isMobileExpanded ? 'flex' : 'hidden lg:flex'} flex-1 flex-col max-h-[55vh] lg:max-h-none overflow-y-auto`}>
-        {/* Navigation Tabs */}
-        <div className="flex items-center justify-around border-b border-[#2a2a38] p-2 bg-[#121217]">
+        {/* Navigation Tabs (Sticky Top) */}
+        <div className="sticky top-0 z-30 flex items-center justify-around border-b border-[#2a2a38] p-2 bg-[#121217]/95 backdrop-blur-md shadow-lg flex-shrink-0">
           <button
             onClick={() => setActiveTab('url')}
             className={`flex flex-col items-center px-3 py-2 rounded-lg text-xs font-medium transition-all ${
