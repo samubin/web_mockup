@@ -189,17 +189,20 @@ export default function App() {
         />
 
         {/* Right Canvas Mockup Workspace */}
-        <main className="flex-1 relative flex flex-col items-stretch overflow-hidden bg-[#09090c]">
+        <main className="flex-1 relative flex items-center justify-center p-3 md:p-6 overflow-auto bg-[#09090c]">
           
-          {/* Export Canvas Container — fills entire area */}
+          {/* Export Canvas Container */}
           <div
             ref={canvasRef}
-            className={`flex-1 relative flex items-center justify-center transition-all duration-300 ${activeBgClass}`}
+            className={`relative flex items-center justify-center transition-all duration-300 shadow-2xl overflow-hidden ${activeBgClass}`}
             style={{
               padding: `${padding}px`,
-              minHeight: 0,
-              transform: `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(${scale})`,
-              transformStyle: 'preserve-3d',
+              aspectRatio: aspectRatio === '16:9' ? '16/9' : aspectRatio === '4:3' ? '4/3' : aspectRatio === '1:1' ? '1/1' : undefined,
+              width: '100%',
+              height: aspectRatio === 'auto' ? '100%' : undefined,
+              maxWidth: aspectRatio === '1:1' ? '720px' : aspectRatio === '4:3' ? '880px' : aspectRatio === '16:9' ? '1050px' : '100%',
+              maxHeight: '100%',
+              margin: 'auto',
             }}
           >
             {/* ── Cloudflare / Error Banner ── */}
@@ -241,73 +244,82 @@ export default function App() {
               </div>
             )}
 
-            {/* 1. All-in-One Multi-Device Layout */}
-            {selectedLayout === 'multi' && (
-              <div className="w-full h-full flex items-center justify-center">
-                <MultiDeviceShowcase 
-                  screens={screens}
-                  deviceTheme={deviceTheme}
-                  onDownloadDark={() => handleExportPng('dark')}
-                  onDownloadLight={() => handleExportPng('light')}
-                  showDownloadButtons={!isExporting}
-                />
-              </div>
-            )}
+            {/* ── Inner 3D Transformation Stage ── */}
+            <div
+              className="w-full h-full flex items-center justify-center relative transition-transform duration-150"
+              style={{
+                transform: `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(${scale})`,
+                transformStyle: 'preserve-3d',
+              }}
+            >
+              {/* 1. All-in-One Multi-Device Layout */}
+              {selectedLayout === 'multi' && (
+                <div className="w-full h-full flex items-center justify-center">
+                  <MultiDeviceShowcase 
+                    screens={screens}
+                    deviceTheme={deviceTheme}
+                    onDownloadDark={() => handleExportPng('dark')}
+                    onDownloadLight={() => handleExportPng('light')}
+                    showDownloadButtons={!isExporting}
+                  />
+                </div>
+              )}
 
-            {/* 2. Laptop & Mobile Duo */}
-            {selectedLayout === 'duo' && (
-              <div className="w-full max-w-4xl flex items-end justify-center gap-4 select-none px-10">
-                <div className="flex-1 max-w-[70%] transition-transform hover:scale-[1.01]">
+              {/* 2. Laptop & Mobile Duo */}
+              {selectedLayout === 'duo' && (
+                <div className="w-full max-w-4xl flex items-end justify-center gap-4 select-none px-10">
+                  <div className="flex-1 max-w-[70%] transition-transform hover:scale-[1.01]">
+                    <MacBookFrame imageSrc={screens.desktop} theme={deviceTheme} />
+                  </div>
+                  <div className="w-[20%] mb-2 z-20 transition-transform hover:scale-[1.03]">
+                    <IPhoneFrame imageSrc={screens.mobile || screens.desktop} theme={deviceTheme} />
+                  </div>
+                </div>
+              )}
+
+              {/* 3. Safari Window Frame */}
+              {selectedLayout === 'browser' && (
+                <div className="w-full max-w-4xl px-6">
+                  <SafariWindowFrame 
+                    imageSrc={screens.desktop} 
+                    url={activeUrl || 'https://espn.com'} 
+                    theme={deviceTheme} 
+                  />
+                </div>
+              )}
+
+              {/* 4. iMac Focus */}
+              {selectedLayout === 'imac' && (
+                <div className="w-full max-w-3xl px-16 flex justify-center">
+                  <IMacFrame imageSrc={screens.desktop} theme={deviceTheme} />
+                </div>
+              )}
+
+              {/* 5. MacBook Focus */}
+              {selectedLayout === 'macbook' && (
+                <div className="w-full max-w-3xl px-14 flex justify-center">
                   <MacBookFrame imageSrc={screens.desktop} theme={deviceTheme} />
                 </div>
-                <div className="w-[20%] mb-2 z-20 transition-transform hover:scale-[1.03]">
-                  <IPhoneFrame imageSrc={screens.mobile || screens.desktop} theme={deviceTheme} />
+              )}
+
+              {/* 6. iPhone Focus */}
+              {selectedLayout === 'iphone' && (
+                <div className="h-full flex items-center justify-center">
+                  <div style={{ maxHeight: '75%', maxWidth: 300 }}>
+                    <IPhoneFrame imageSrc={screens.mobile || screens.desktop} theme={deviceTheme} />
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* 3. Safari Window Frame */}
-            {selectedLayout === 'browser' && (
-              <div className="w-full max-w-4xl px-6">
-                <SafariWindowFrame 
-                  imageSrc={screens.desktop} 
-                  url={activeUrl || 'https://espn.com'} 
-                  theme={deviceTheme} 
-                />
-              </div>
-            )}
-
-            {/* 4. iMac Focus */}
-            {selectedLayout === 'imac' && (
-              <div className="w-full max-w-3xl px-16 flex justify-center">
-                <IMacFrame imageSrc={screens.desktop} theme={deviceTheme} />
-              </div>
-            )}
-
-            {/* 5. MacBook Focus */}
-            {selectedLayout === 'macbook' && (
-              <div className="w-full max-w-3xl px-14 flex justify-center">
-                <MacBookFrame imageSrc={screens.desktop} theme={deviceTheme} />
-              </div>
-            )}
-
-            {/* 6. iPhone Focus */}
-            {selectedLayout === 'iphone' && (
-              <div className="h-full flex items-center justify-center">
-                <div style={{ maxHeight: '75%', maxWidth: 300 }}>
-                  <IPhoneFrame imageSrc={screens.mobile || screens.desktop} theme={deviceTheme} />
+              {/* 7. iPad Focus */}
+              {selectedLayout === 'ipad' && (
+                <div className="h-full flex items-center justify-center">
+                  <div style={{ maxHeight: '75%', maxWidth: 420 }}>
+                    <IPadFrame imageSrc={screens.tablet || screens.desktop} theme={deviceTheme} />
+                  </div>
                 </div>
-              </div>
-            )}
-
-            {/* 7. iPad Focus */}
-            {selectedLayout === 'ipad' && (
-              <div className="h-full flex items-center justify-center">
-                <div style={{ maxHeight: '75%', maxWidth: 420 }}>
-                  <IPadFrame imageSrc={screens.tablet || screens.desktop} theme={deviceTheme} />
-                </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </main>
       </div>
