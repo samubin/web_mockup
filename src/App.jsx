@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Header } from './components/Header';
 import { ControlsSidebar, BACKGROUND_PRESETS } from './components/ControlsSidebar';
 import { MultiDeviceShowcase } from './components/MultiDeviceShowcase';
