@@ -62,6 +62,7 @@ export const ControlsSidebar = ({
   setProvider
 }) => {
   const [activeTab, setActiveTab] = useState('url');
+  const [isMobileExpanded, setIsMobileExpanded] = useState(false);
 
   const handleQuickUrl = (url) => {
     setUrlInput(url);
@@ -69,49 +70,65 @@ export const ControlsSidebar = ({
   };
 
   return (
-    <aside className="sidebar-container w-full lg:w-80 bg-[#16161c]/90 backdrop-blur-xl border-r border-[#2a2a38] flex flex-col h-full text-gray-200 select-none overflow-y-auto">
-      {/* Navigation Tabs */}
-      <div className="flex items-center justify-around border-b border-[#2a2a38] p-2 bg-[#121217]">
-        <button
-          onClick={() => setActiveTab('url')}
-          className={`flex flex-col items-center px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-            activeTab === 'url' ? 'bg-[#2b2b3a] text-indigo-400' : 'text-gray-400 hover:text-gray-200'
-          }`}
-        >
-          <Globe className="w-4 h-4 mb-1" />
-          <span>Link / Image</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('layout')}
-          className={`flex flex-col items-center px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-            activeTab === 'layout' ? 'bg-[#2b2b3a] text-indigo-400' : 'text-gray-400 hover:text-gray-200'
-          }`}
-        >
-          <Layout className="w-4 h-4 mb-1" />
-          <span>Layout</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('device')}
-          className={`flex flex-col items-center px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-            activeTab === 'device' ? 'bg-[#2b2b3a] text-indigo-400' : 'text-gray-400 hover:text-gray-200'
-          }`}
-        >
-          <Smartphone className="w-4 h-4 mb-1" />
-          <span>Device</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('studio')}
-          className={`flex flex-col items-center px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-            activeTab === 'studio' ? 'bg-[#2b2b3a] text-indigo-400' : 'text-gray-400 hover:text-gray-200'
-          }`}
-        >
-          <Palette className="w-4 h-4 mb-1" />
-          <span>Studio & 3D</span>
-        </button>
+    <aside className="sidebar-container w-full lg:w-80 bg-[#16161c]/90 backdrop-blur-xl border-b lg:border-b-0 lg:border-r border-[#2a2a38] flex flex-col text-gray-200 select-none transition-all duration-300">
+      {/* Mobile Toggle Bar */}
+      <div 
+        onClick={() => setIsMobileExpanded(!isMobileExpanded)}
+        className="flex lg:hidden items-center justify-between px-4 py-2.5 bg-[#121217] border-b border-[#2a2a38] cursor-pointer hover:bg-[#1a1a22] transition-all"
+      >
+        <span className="text-xs font-semibold text-indigo-400 flex items-center gap-2">
+          <Sliders className="w-4 h-4" />
+          Mockup Controls & Settings
+        </span>
+        <span className="text-[11px] text-gray-400 font-medium bg-[#1e1e2b] px-2.5 py-1 rounded-md border border-[#303042]">
+          {isMobileExpanded ? 'Hide Controls ▲' : 'Show Controls ▼'}
+        </span>
       </div>
+
+      {/* Main Controls Content: Always visible on desktop, collapsible on mobile */}
+      <div className={`${isMobileExpanded ? 'flex' : 'hidden lg:flex'} flex-1 flex-col max-h-[55vh] lg:max-h-none overflow-y-auto`}>
+        {/* Navigation Tabs */}
+        <div className="flex items-center justify-around border-b border-[#2a2a38] p-2 bg-[#121217]">
+          <button
+            onClick={() => setActiveTab('url')}
+            className={`flex flex-col items-center px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+              activeTab === 'url' ? 'bg-[#2b2b3a] text-indigo-400' : 'text-gray-400 hover:text-gray-200'
+            }`}
+          >
+            <Globe className="w-4 h-4 mb-1" />
+            <span>Link / Image</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('layout')}
+            className={`flex flex-col items-center px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+              activeTab === 'layout' ? 'bg-[#2b2b3a] text-indigo-400' : 'text-gray-400 hover:text-gray-200'
+            }`}
+          >
+            <Layout className="w-4 h-4 mb-1" />
+            <span>Layout</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('device')}
+            className={`flex flex-col items-center px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+              activeTab === 'device' ? 'bg-[#2b2b3a] text-indigo-400' : 'text-gray-400 hover:text-gray-200'
+            }`}
+          >
+            <Smartphone className="w-4 h-4 mb-1" />
+            <span>Device</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('studio')}
+            className={`flex flex-col items-center px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+              activeTab === 'studio' ? 'bg-[#2b2b3a] text-indigo-400' : 'text-gray-400 hover:text-gray-200'
+            }`}
+          >
+            <Palette className="w-4 h-4 mb-1" />
+            <span>Studio & 3D</span>
+          </button>
+        </div>
 
       {/* Tab Content Body */}
       <div className="p-4 space-y-6 flex-1">
@@ -408,6 +425,7 @@ export const ControlsSidebar = ({
             </div>
           </div>
         )}
+      </div>
       </div>
     </aside>
   );

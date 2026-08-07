@@ -9,7 +9,7 @@ import {
   IPhoneFrame, 
   SafariWindowFrame 
 } from './components/DeviceFrames';
-import { getScreenshotUrls, DEFAULT_DEMO_SCREENS, DEFAULT_URL, mightBeCloudflared } from './services/screenshotService';
+import { getScreenshotUrls, getFallbackUrls, DEFAULT_DEMO_SCREENS, DEFAULT_URL, mightBeCloudflared } from './services/screenshotService';
 import { toPng } from 'html-to-image';
 import confetti from 'canvas-confetti';
 import { Download, RefreshCw, AlertTriangle, Upload, Shield } from 'lucide-react';
@@ -47,15 +47,17 @@ export default function App() {
 
     setIsLoadingScreenshot(true);
     setScreenshotError(null);
-    const urls = getScreenshotUrls(urlToFetch);
 
-    if (urls) {
-      const pIndex = selectedProvider === 'microlink' ? 0 : selectedProvider === 'mshots' ? 1 : 2;
+    const pIndex = selectedProvider === 'microlink' ? 0 : selectedProvider === 'mshots' ? 1 : 2;
+    const desktopFallbacks = getFallbackUrls(urlToFetch, 'desktop', pIndex);
+    const tabletFallbacks = getFallbackUrls(urlToFetch, 'tablet', pIndex);
+    const mobileFallbacks = getFallbackUrls(urlToFetch, 'mobile', pIndex);
+
+    if (desktopFallbacks.length > 0) {
       setScreens({
-        desktop: urls.desktop[pIndex],
-        tablet: urls.tablet[pIndex],
-        // Mobile ALWAYS uses Microlink (index 0) — only provider with real mobile rendering
-        mobile: urls.mobile[0]
+        desktop: desktopFallbacks,
+        tablet: tabletFallbacks,
+        mobile: mobileFallbacks
       });
       setActiveUrl(urlToFetch);
 
@@ -69,7 +71,7 @@ export default function App() {
       }
     }
 
-    setTimeout(() => setIsLoadingScreenshot(false), 1500);
+    setTimeout(() => setIsLoadingScreenshot(false), 1200);
   };
 
   // Handle custom image upload

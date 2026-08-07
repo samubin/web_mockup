@@ -1,6 +1,6 @@
 /**
  * Screenshot Service
- * Multi-provider screenshot generation with mobile support and Cloudflare awareness.
+ * Multi-provider screenshot generation with mobile & tablet support, Cloudflare awareness, and automatic fallbacks.
  */
 
 // Normalizes URL by ensuring https protocol
@@ -26,42 +26,47 @@ export const isValidUrl = (url) => {
 
 /**
  * Returns screenshot image URLs for different viewports.
- * 
- * IMPORTANT NOTES:
- * - Microlink: Supports true mobile rendering (isMobile=true, deviceScaleFactor)
- * - mShots (WordPress): Only desktop, cropped to given width — NOT real mobile
- * - Thum.io: Only desktop crop — NOT real mobile
- * 
- * For mobile/tablet, we always prefer Microlink.
- * If Cloudflare blocks a site, no API can bypass it from the client side.
+ * Providers:
+ * 0: Microlink API (high fidelity, responsive viewport emulation)
+ * 1: WordPress mShots (super fast, high availability)
+ * 2: Thum.io (fast crop renderer)
  */
 export const getScreenshotUrls = (rawUrl) => {
   if (!rawUrl || !isValidUrl(rawUrl)) return null;
   const url = normalizeUrl(rawUrl);
+  const encodedUrl = encodeURIComponent(url);
 
   return {
-    // Desktop — all three providers work
     desktop: [
-      `https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=true&meta=false&embed=screenshot.url`,
-      `https://s0.wp.com/mshots/v1/${encodeURIComponent(url)}?w=1600&h=1000`,
+      `https://api.microlink.io/?url=${encodedUrl}&screenshot=true&meta=false&embed=screenshot.url`,
+      `https://s0.wp.com/mshots/v1/${encodedUrl}?w=1600&h=1000`,
       `https://image.thum.io/get/width/1600/crop/1000/${url}`
     ],
-    // Tablet — Microlink renders real tablet layout; others just crop
     tablet: [
-      `https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=true&viewport.width=820&viewport.height=1180&viewport.isMobile=true&meta=false&embed=screenshot.url`,
-      // fallback: desktop crop at tablet width (not real mobile layout)
-      `https://s0.wp.com/mshots/v1/${encodeURIComponent(url)}?w=820&h=1180`,
+      `https://api.microlink.io/?url=${encodedUrl}&screenshot=true&viewport.width=820&viewport.height=1180&viewport.isMobile=true&meta=false&embed=screenshot.url`,
+      `https://s0.wp.com/mshots/v1/${encodedUrl}?w=820&h=1180`,
       `https://image.thum.io/get/width/820/crop/1180/${url}`
     ],
-    // Mobile — ONLY Microlink supports true mobile rendering
-    // mshots/thum.io cannot render mobile layout, so we always use Microlink for mobile
     mobile: [
-      `https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=true&viewport.width=390&viewport.height=844&viewport.isMobile=true&viewport.deviceScaleFactor=3&meta=false&embed=screenshot.url`,
-      // fallback: still microlink (best we can do without paid API)
-      `https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=true&viewport.width=390&viewport.height=844&viewport.isMobile=true&meta=false&embed=screenshot.url`,
-      `https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=true&viewport.width=375&viewport.height=812&viewport.isMobile=true&meta=false&embed=screenshot.url`
+      `https://api.microlink.io/?url=${encodedUrl}&screenshot=true&viewport.width=390&viewport.height=844&viewport.isMobile=true&viewport.deviceScaleFactor=2&meta=false&embed=screenshot.url`,
+      `https://s0.wp.com/mshots/v1/${encodedUrl}?w=390&h=844`,
+      `https://image.thum.io/get/width/390/crop/844/${url}`
     ]
   };
+};
+
+/**
+ * Returns an ordered array of fallback URLs for a given device type and selected provider index.
+ */
+export const getFallbackUrls = (rawUrl, deviceType = 'desktop', preferredProviderIndex = 0) => {
+  const allUrls = getScreenshotUrls(rawUrl);
+  if (!allUrls || !allUrls[deviceType]) return [];
+
+  const providerUrls = allUrls[deviceType];
+  const preferred = providerUrls[preferredProviderIndex] || providerUrls[0];
+  const remaining = providerUrls.filter((_, idx) => idx !== preferredProviderIndex);
+
+  return [preferred, ...remaining];
 };
 
 /**
@@ -87,7 +92,6 @@ export const DEFAULT_URL = 'https://www.upwork.com/freelancers/samubin?mp_source
 
 /**
  * Sample Demo Screenshots for instant preview when no URL is provided.
- * (Using Unsplash images because Upwork's Cloudflare strictly blocks automated screenshot APIs)
  */
 export const DEFAULT_DEMO_SCREENS = {
   desktop: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=2426&auto=format&fit=crop',
@@ -107,3 +111,4 @@ export const mightBeCloudflared = (url) => {
   const lower = url.toLowerCase();
   return CLOUDFLARE_HINTS.some(h => lower.includes(h));
 };
+

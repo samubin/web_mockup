@@ -14,12 +14,12 @@ export const MultiDeviceShowcase = ({
   showDownloadButtons = true
 }) => {
   return (
-    <div className="flex flex-col items-center justify-center w-full h-full select-none gap-5">
+    <div className="flex flex-col items-center justify-center w-full h-full select-none gap-4 md:gap-5">
 
       {/* ── Device Stage ── */}
       <div
-        className="relative w-full"
-        style={{ maxWidth: 900, height: 460 }}
+        className="relative w-full flex items-center justify-center"
+        style={{ maxWidth: 900, width: '100%', aspectRatio: '16/9.5', minHeight: 260, maxHeight: '80vh' }}
       >
         {/* ── iMac 24" ── center back */}
         <div
@@ -48,7 +48,7 @@ export const MultiDeviceShowcase = ({
         {/* ── iPhone 15 Pro ── front-left */}
         <div
           className="absolute z-30 transition-transform duration-300 hover:scale-[1.04] hover:z-50"
-          style={{ bottom: '5%', left: '17.5%', width: '9%' }}
+          style={{ bottom: '5%', left: '17.5%', width: '9.5%' }}
         >
           <IPhoneFrame imageSrc={screens?.mobile || screens?.desktop} theme={deviceTheme} />
         </div>
@@ -56,10 +56,10 @@ export const MultiDeviceShowcase = ({
 
       {/* ── Download Buttons ── */}
       {showDownloadButtons && (
-        <div className="flex flex-wrap items-center justify-center gap-4 flex-shrink-0 z-40">
+        <div className="flex flex-wrap items-center justify-center gap-3 flex-shrink-0 z-40">
           <button
             onClick={onDownloadDark}
-            className="flex items-center space-x-2.5 px-5 py-2.5 rounded-lg bg-[#273546] hover:bg-[#32455b] text-white text-sm font-semibold tracking-wide shadow-lg border border-[#3c4e65] transition-all transform active:scale-95"
+            className="flex items-center space-x-2 px-4 py-2 md:px-5 md:py-2.5 rounded-lg bg-[#273546] hover:bg-[#32455b] text-white text-xs md:text-sm font-semibold tracking-wide shadow-lg border border-[#3c4e65] transition-all transform active:scale-95 cursor-pointer"
           >
             <Download className="w-4 h-4 text-gray-300" />
             <span>Download All Devices – Black</span>
@@ -67,7 +67,7 @@ export const MultiDeviceShowcase = ({
 
           <button
             onClick={onDownloadLight}
-            className="flex items-center space-x-2.5 px-5 py-2.5 rounded-lg bg-[#273546] hover:bg-[#32455b] text-white text-sm font-semibold tracking-wide shadow-lg border border-[#3c4e65] transition-all transform active:scale-95"
+            className="flex items-center space-x-2 px-4 py-2 md:px-5 md:py-2.5 rounded-lg bg-[#273546] hover:bg-[#32455b] text-white text-xs md:text-sm font-semibold tracking-wide shadow-lg border border-[#3c4e65] transition-all transform active:scale-95 cursor-pointer"
           >
             <Download className="w-4 h-4 text-gray-300" />
             <span>Download All Devices – White</span>
