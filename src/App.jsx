@@ -108,7 +108,8 @@ export default function App() {
       const dataUrl = await toPng(canvasRef.current, {
         quality: 0.98,
         pixelRatio: 2,
-        cacheBust: true,
+        // Removed cacheBust: true because it appends query params which break CORS for some CDNs
+        skipFonts: true, // Speeds up and prevents font CORS issues
       });
 
       const link = document.createElement('a');
