@@ -41,8 +41,34 @@ export default function App() {
   // Cloudflare / load error state
   const [screenshotError, setScreenshotError] = useState(null); // null | 'cloudflare' | 'error'
 
-  // Canvas export reference
+  // Canvas export reference & workspace container ref
   const canvasRef = useRef(null);
+  const containerRef = useRef(null);
+  const [containerBounds, setContainerBounds] = useState({ width: 900, height: 600 });
+
+  // Update workspace container bounds on window resize
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const updateBounds = () => {
+      if (containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        setContainerBounds({
+          width: Math.max(rect.width - 48, 300),
+          height: Math.max(rect.height - 48, 300)
+        });
+      }
+    };
+
+    updateBounds();
+    window.addEventListener('resize', updateBounds);
+    const observer = new ResizeObserver(updateBounds);
+    observer.observe(containerRef.current);
+
+    return () => {
+      window.removeEventListener('resize', updateBounds);
+      observer.disconnect();
+    };
+  }, []);
 
   // Fetch website screenshots from API
   const handleFetchScreenshot = (urlToFetch, selectedProvider = provider) => {
@@ -95,6 +121,57 @@ export default function App() {
     reader.readAsDataURL(file);
   };
 
+  // Dynamically calculate explicit pixel dimensions for canvasRef
+  const getCalculatedCanvasDimensions = () => {
+    let ratio = 16 / 10;
+
+    if (aspectRatio === '16:9') ratio = 16 / 9;
+    else if (aspectRatio === '4:3') ratio = 4 / 3;
+    else if (aspectRatio === '1:1') ratio = 1 / 1;
+    else if (aspectRatio === '9:16') ratio = 9 / 16;
+    else {
+      // Auto mode – smart layout ratio
+      switch (selectedLayout) {
+        case 'iphone':
+          ratio = 9 / 14;
+          break;
+        case 'ipad':
+          ratio = 4 / 3;
+          break;
+        case 'macbook':
+        case 'browser':
+        case 'duo':
+        case 'multi':
+          ratio = 16 / 10;
+          break;
+        case 'imac':
+          ratio = 16 / 11;
+          break;
+        default:
+          ratio = 16 / 10;
+      }
+    }
+
+    const maxW = containerBounds.width;
+    const maxH = containerBounds.height;
+
+    let width = maxW;
+    let height = width / ratio;
+
+    if (height > maxH) {
+      height = maxH;
+      width = height * ratio;
+    }
+
+    return {
+      width: Math.round(width),
+      height: Math.round(height),
+      ratio
+    };
+  };
+
+  const canvasDim = getCalculatedCanvasDimensions();
+
   // Export Canvas as PNG
   const handleExportPng = async (overrideTheme = null) => {
     if (!canvasRef.current || isExporting) return;
@@ -110,15 +187,11 @@ export default function App() {
       // Small timeout to let theme state apply if overridden
       await new Promise((res) => setTimeout(res, 200));
 
-      const rect = canvasRef.current.getBoundingClientRect();
-      const exportWidth = Math.round(rect.width);
-      const exportHeight = Math.round(rect.height);
-
       const dataUrl = await toPng(canvasRef.current, {
         quality: 0.98,
         pixelRatio: 2,
-        width: exportWidth,
-        height: exportHeight,
+        width: canvasDim.width,
+        height: canvasDim.height,
         skipFonts: true, // Speeds up and prevents font CORS issues
         filter: (node) => {
           if (node?.classList && node.classList.contains('no-export')) {
@@ -166,35 +239,6 @@ export default function App() {
     }
     return {};
   };
-
-  // Get responsive ratio & sizing spec for Canvas
-  const getCanvasRatioSpec = () => {
-    if (aspectRatio === '16:9') return { aspectRatio: '16/9', maxWidth: '960px' };
-    if (aspectRatio === '4:3') return { aspectRatio: '4/3', maxWidth: '840px' };
-    if (aspectRatio === '1:1') return { aspectRatio: '1/1', maxWidth: '700px' };
-    if (aspectRatio === '9:16') return { aspectRatio: '9/16', maxWidth: '420px' };
-
-    // Auto mode – tight smart fitting per layout
-    switch (selectedLayout) {
-      case 'iphone':
-        return { aspectRatio: '9/14', maxWidth: '380px' };
-      case 'ipad':
-        return { aspectRatio: '4/3', maxWidth: '540px' };
-      case 'macbook':
-        return { aspectRatio: '16/10', maxWidth: '780px' };
-      case 'imac':
-        return { aspectRatio: '16/11', maxWidth: '800px' };
-      case 'browser':
-        return { aspectRatio: '16/10', maxWidth: '820px' };
-      case 'duo':
-        return { aspectRatio: '16/10', maxWidth: '860px' };
-      case 'multi':
-      default:
-        return { aspectRatio: '16/10', maxWidth: '920px' };
-    }
-  };
-
-  const canvasRatioSpec = getCanvasRatioSpec();
 
   return (
     <div className="flex flex-col min-h-screen bg-[#0d0d12] text-gray-100 font-sans">
@@ -244,20 +288,17 @@ export default function App() {
         />
 
         {/* Right Canvas Mockup Workspace */}
-        <main className="flex-1 relative flex items-center justify-center p-3 md:p-6 overflow-auto bg-[#09090c]">
+        <main ref={containerRef} className="flex-1 relative flex items-center justify-center p-3 md:p-6 overflow-hidden bg-[#09090c]">
           
           {/* Export Canvas Container */}
           <div
             ref={canvasRef}
-            className={`relative flex items-center justify-center transition-all duration-300 shadow-2xl overflow-hidden ${activeBgClass}`}
+            className={`relative flex flex-col items-center justify-center transition-all duration-300 shadow-2xl overflow-hidden ${activeBgClass}`}
             style={{
               ...getCanvasBgStyle(),
               boxSizing: 'border-box',
-              padding: 0,
-              aspectRatio: canvasRatioSpec.aspectRatio,
-              maxWidth: canvasRatioSpec.maxWidth,
-              width: '100%',
-              maxHeight: '100%',
+              width: `${canvasDim.width}px`,
+              height: `${canvasDim.height}px`,
               margin: 'auto',
             }}
           >
