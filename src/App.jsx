@@ -26,6 +26,7 @@ export default function App() {
 
   // Customization state
   const [selectedLayout, setSelectedLayout] = useState('multi');
+  const [multiStyle, setMultiStyle] = useState('cascade');
   const [deviceTheme, setDeviceTheme] = useState('dark'); // 'dark' or 'light'
   const [bgPreset, setBgPreset] = useState('cyber');
   const [customBgColor, setCustomBgColor] = useState('#161622');
@@ -261,6 +262,8 @@ export default function App() {
           onCustomImageUpload={handleCustomImageUpload}
           selectedLayout={selectedLayout}
           setSelectedLayout={setSelectedLayout}
+          multiStyle={multiStyle}
+          setMultiStyle={setMultiStyle}
           deviceTheme={deviceTheme}
           setDeviceTheme={setDeviceTheme}
           bgPreset={bgPreset}
@@ -369,6 +372,8 @@ export default function App() {
                   <MultiDeviceShowcase 
                     screens={screens}
                     deviceTheme={deviceTheme}
+                    multiStyle={multiStyle}
+                    onSelectStyle={setMultiStyle}
                   />
                 </div>
               )}

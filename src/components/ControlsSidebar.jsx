@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MULTI_LAYOUT_STYLES } from './MultiDeviceShowcase';
 import { 
   Globe, 
   Upload, 
@@ -42,6 +43,8 @@ export const ControlsSidebar = ({
   onCustomImageUpload,
   selectedLayout,
   setSelectedLayout,
+  multiStyle = 'cascade',
+  setMultiStyle,
   deviceTheme,
   setDeviceTheme,
   bgPreset,
@@ -264,6 +267,41 @@ export const ControlsSidebar = ({
                 );
               })}
             </div>
+
+            {/* Sub-style options for All-in-One Multi Device Showcase */}
+            {selectedLayout === 'multi' && setMultiStyle && (
+              <div className="pt-3 border-t border-[#2a2a38] space-y-2.5">
+                <label className="text-xs font-semibold text-indigo-400 uppercase tracking-wider block">
+                  All-in-One Composition Style
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {MULTI_LAYOUT_STYLES.map((style) => {
+                    const Icon = style.icon;
+                    const isActive = multiStyle === style.id;
+                    return (
+                      <button
+                        key={style.id}
+                        onClick={() => setMultiStyle(style.id)}
+                        className={`p-2.5 rounded-xl border text-left flex flex-col justify-between transition-all ${
+                          isActive
+                            ? 'bg-indigo-600/20 border-indigo-500 text-white shadow-md ring-1 ring-indigo-500/30'
+                            : 'bg-[#1a1a24] border-[#2e2e3f] text-gray-400 hover:border-gray-500 hover:text-gray-200'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <Icon className={`w-4 h-4 ${isActive ? 'text-indigo-400' : 'text-gray-400'}`} />
+                          {isActive && <Check className="w-3 h-3 text-indigo-400" />}
+                        </div>
+                        <div>
+                          <div className="text-[11px] font-semibold text-gray-100">{style.name}</div>
+                          <div className="text-[10px] text-gray-400 truncate">{style.desc}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
