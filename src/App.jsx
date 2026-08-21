@@ -41,8 +41,8 @@ export default function App() {
   const [snapEnabled, setSnapEnabled] = useState(true);
 
   // Studio & 3D Parameters
-  const [bgPreset, setBgPreset] = useState('cyber');
-  const [customBgColor, setCustomBgColor] = useState('#161622');
+  const [bgPreset, setBgPreset] = useState('white');
+  const [customBgColor, setCustomBgColor] = useState('#ffffff');
   const [customBgImage, setCustomBgImage] = useState(null);
   const [aspectRatio, setAspectRatio] = useState('auto');
   const [padding, setPadding] = useState(40);

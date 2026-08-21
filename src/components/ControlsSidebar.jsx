@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 
 export const BACKGROUND_PRESETS = [
+  { id: 'white', name: 'Pure White', class: 'bg-white text-gray-900' },
+  { id: 'studiowhite', name: 'Studio White', class: 'bg-gradient-to-b from-[#ffffff] via-[#f5f5f7] to-[#e8e8ed] text-gray-900' },
   { id: 'cyber', name: 'Dark Studio', class: 'bg-gradient-to-b from-[#111116] via-[#1a1a24] to-[#0c0c10]' },
   { id: 'aurora', name: 'Aurora Mesh', class: 'bg-gradient-to-tr from-indigo-950 via-purple-900 to-slate-950' },
   { id: 'sunset', name: 'Sunset Glow', class: 'bg-gradient-to-tr from-rose-600 via-purple-600 to-indigo-700' },
