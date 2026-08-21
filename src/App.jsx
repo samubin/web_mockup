@@ -9,10 +9,10 @@ import {
   IPhoneFrame, 
   SafariWindowFrame 
 } from './components/DeviceFrames';
-import { getScreenshotUrls, getFallbackUrls, DEFAULT_DEMO_SCREENS, DEFAULT_URL, mightBeCloudflared } from './services/screenshotService';
+import { getFallbackUrls, DEFAULT_DEMO_SCREENS, DEFAULT_URL, mightBeCloudflared } from './services/screenshotService';
 import { toPng } from 'html-to-image';
 import confetti from 'canvas-confetti';
-import { Download, RefreshCw, AlertTriangle, Upload, Shield } from 'lucide-react';
+import { RefreshCw, Upload, Shield } from 'lucide-react';
 
 export default function App() {
   // State
@@ -21,13 +21,17 @@ export default function App() {
   const [isLoadingScreenshot, setIsLoadingScreenshot] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
-  // Screenshots map
+  // Screenshots map (desktop, tablet, mobile)
   const [screens, setScreens] = useState(DEFAULT_DEMO_SCREENS);
 
   // Customization state
   const [selectedLayout, setSelectedLayout] = useState('multi');
   const [multiStyle, setMultiStyle] = useState('cascade');
-  const [deviceTheme, setDeviceTheme] = useState('dark'); // 'dark' or 'light'
+  const [deviceTheme, setDeviceTheme] = useState('dark'); // 'dark' (Space Black) or 'light' (Natural Silver)
+  const [showStatusBar, setShowStatusBar] = useState(true);
+  const [showReflection, setShowReflection] = useState(true);
+  const [snapEnabled, setSnapEnabled] = useState(true);
+
   const [bgPreset, setBgPreset] = useState('cyber');
   const [customBgColor, setCustomBgColor] = useState('#161622');
   const [customBgImage, setCustomBgImage] = useState(null);
@@ -39,8 +43,9 @@ export default function App() {
   const [scale, setScale] = useState(1);
   const [shadowIntensity, setShadowIntensity] = useState(50);
   const [provider, setProvider] = useState('microlink');
+  
   // Cloudflare / load error state
-  const [screenshotError, setScreenshotError] = useState(null); // null | 'cloudflare' | 'error'
+  const [screenshotError, setScreenshotError] = useState(null);
 
   // Canvas export reference & workspace container ref
   const canvasRef = useRef(null);
@@ -104,7 +109,7 @@ export default function App() {
     setTimeout(() => setIsLoadingScreenshot(false), 1200);
   };
 
-  // Handle custom image upload
+  // Handle global custom image upload
   const handleCustomImageUpload = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -118,6 +123,22 @@ export default function App() {
         mobile: customImgSrc
       });
       setActiveUrl('Custom Image Upload');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Handle individual device screenshot upload
+  const handleIndividualImageUpload = (deviceType, event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const imgSrc = e.target.result;
+      setScreens((prev) => ({
+        ...prev,
+        [deviceType]: imgSrc
+      }));
     };
     reader.readAsDataURL(file);
   };
@@ -173,10 +194,10 @@ export default function App() {
 
   const canvasDim = getCalculatedCanvasDimensions();
 
-  // ─── Helper: fetch any external URL → data-URI (bypasses CORS for html-to-image) ───
+  // Helper: fetch any external URL → data-URI (bypasses CORS for html-to-image)
   const urlToDataUri = async (src) => {
     if (!src || typeof src !== 'string') return src;
-    if (src.startsWith('data:')) return src; // already a data-URI
+    if (src.startsWith('data:')) return src;
     try {
       const resp = await fetch(src, { mode: 'cors', cache: 'force-cache' });
       if (!resp.ok) throw new Error('fetch failed');
@@ -187,7 +208,6 @@ export default function App() {
         fr.readAsDataURL(blob);
       });
     } catch {
-      // Fallback: load via Image → canvas (works for permissive CORS servers)
       return new Promise((res) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
@@ -198,18 +218,17 @@ export default function App() {
           cv.getContext('2d')?.drawImage(img, 0, 0);
           try { res(cv.toDataURL('image/png')); } catch { res(src); }
         };
-        img.onerror = () => res(src); // give up, use original
+        img.onerror = () => res(src);
         img.src = src + (src.includes('?') ? '&' : '?') + '_cb=' + Date.now();
       });
     }
   };
 
-  // ─── Helper: pre-load all screen images into data-URIs ───
+  // Helper: pre-load all screen images into data-URIs
   const preloadScreensAsDataUris = async (screenMap) => {
     const resolve = async (val) => {
       if (!val) return val;
       if (Array.isArray(val)) {
-        // Try URLs in order until one succeeds as data-URI
         for (const url of val) {
           const uri = await urlToDataUri(url);
           if (uri && uri.startsWith('data:')) return uri;
@@ -225,7 +244,7 @@ export default function App() {
     };
   };
 
-  // Export Canvas as PNG — ratio-aware, CORS-safe, high-resolution
+  // Export Canvas as PNG
   const handleExportPng = async (overrideTheme = null) => {
     if (!canvasRef.current || isExporting) return;
 
@@ -233,52 +252,42 @@ export default function App() {
     if (overrideTheme) setDeviceTheme(overrideTheme);
 
     setIsExporting(true);
-    const originalScreens = screens; // snapshot before converting to data-URIs
+    const originalScreens = screens;
 
     try {
-      // 1. Pre-convert all external screenshot images to data-URIs to avoid CORS blanking
       const resolvedScreens = await preloadScreensAsDataUris(screens);
-      // Temporarily swap screens state so SVG images render with data-URIs
       setScreens(resolvedScreens);
 
-      // 2. Wait two animation frames so React re-renders SVG <image> hrefs with data-URIs
       await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
       await new Promise((res) => setTimeout(res, 250));
 
       if (overrideTheme) await new Promise((res) => setTimeout(res, 100));
 
-      // 3. Compute pixel dimensions that match selected aspect ratio
-      //    Target a fixed output width of 2560px (or 1920px for portrait)
       const { ratio } = canvasDim;
       const isPortrait = ratio < 1;
       const exportW = isPortrait ? 1080 : 2560;
       const exportH = Math.round(exportW / ratio);
 
-      // 4. Calculate scale factor: how much larger is the export vs the on-screen canvas
       const scaleX = exportW / canvasDim.width;
 
-      // 5. Capture
       const dataUrl = await toPng(canvasRef.current, {
         quality: 1.0,
-        pixelRatio: scaleX,          // renders at true export resolution
+        pixelRatio: scaleX,
         cacheBust: true,
         includeQueryParams: true,
         skipFonts: false,
         filter: (node) => {
-          // Strip UI-only elements from export
           if (node?.classList?.contains('no-export')) return false;
           return true;
         },
       });
 
-      // 6. Download
       const link = document.createElement('a');
       link.download = `mockup-${selectedLayout}-${exportW}x${exportH}-${Date.now()}.png`;
       link.href = dataUrl;
       link.click();
 
-      // 7. Celebrate 🎉
-      confetti({ particleCount: 100, spread: 80, origin: { y: 0.6 } });
+      confetti({ particleCount: 110, spread: 80, origin: { y: 0.6 } });
 
     } catch (err) {
       console.error('[Export PNG] Error:', err);
@@ -286,7 +295,6 @@ export default function App() {
     } finally {
       setIsExporting(false);
       if (overrideTheme) setDeviceTheme(previousTheme);
-      // Restore original screens with their URL arrays (for fallback retry logic)
       setTimeout(() => setScreens(originalScreens), 300);
     }
   };
@@ -308,7 +316,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#0d0d12] text-gray-100 font-sans">
+    <div className="flex flex-col min-h-screen bg-[#08080c] text-gray-100 font-sans selection:bg-indigo-500/30">
       {/* Top Header Navbar */}
       <Header 
         onExportPng={() => handleExportPng()} 
@@ -326,12 +334,19 @@ export default function App() {
           isLoadingScreenshot={isLoadingScreenshot}
           screens={screens}
           onCustomImageUpload={handleCustomImageUpload}
+          onIndividualImageUpload={handleIndividualImageUpload}
           selectedLayout={selectedLayout}
           setSelectedLayout={setSelectedLayout}
           multiStyle={multiStyle}
           setMultiStyle={setMultiStyle}
           deviceTheme={deviceTheme}
           setDeviceTheme={setDeviceTheme}
+          showStatusBar={showStatusBar}
+          setShowStatusBar={setShowStatusBar}
+          showReflection={showReflection}
+          setShowReflection={setShowReflection}
+          snapEnabled={snapEnabled}
+          setSnapEnabled={setSnapEnabled}
           bgPreset={bgPreset}
           setBgPreset={setBgPreset}
           customBgColor={customBgColor}
@@ -357,12 +372,12 @@ export default function App() {
         />
 
         {/* Right Canvas Mockup Workspace */}
-        <main ref={containerRef} className="flex-1 relative flex items-center justify-center p-3 md:p-6 overflow-hidden bg-[#09090c]">
+        <main ref={containerRef} className="flex-1 relative flex items-center justify-center p-3 md:p-6 overflow-hidden bg-[#060609] bg-studio-grid">
           
           {/* Export Canvas Container */}
           <div
             ref={canvasRef}
-            className={`relative flex flex-col items-center justify-center transition-all duration-300 shadow-2xl overflow-hidden ${activeBgClass}`}
+            className={`relative flex flex-col items-center justify-center transition-all duration-300 shadow-2xl rounded-2xl overflow-hidden ${activeBgClass}`}
             style={{
               ...getCanvasBgStyle(),
               boxSizing: 'border-box',
@@ -386,7 +401,7 @@ export default function App() {
             >
               {/* ── Cloudflare / Error Banner ── */}
               {screenshotError && !isExporting && (
-                <div className="no-export absolute top-3 left-1/2 -translate-x-1/2 z-50 flex items-start gap-3 bg-amber-950/90 border border-amber-500/50 backdrop-blur-md rounded-xl px-4 py-3 shadow-xl max-w-md w-full mx-4">
+                <div className="no-export absolute top-3 left-1/2 -translate-x-1/2 z-50 flex items-start gap-3 bg-amber-950/95 border border-amber-500/60 backdrop-blur-xl rounded-2xl px-4 py-3 shadow-2xl max-w-md w-full mx-4">
                   <Shield className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0">
                     <p className="text-amber-300 text-xs font-semibold mb-0.5">
@@ -403,14 +418,14 @@ export default function App() {
                         className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 rounded-lg text-amber-300 text-[11px] font-semibold transition-all"
                       >
                         <Upload className="w-3 h-3" />
-                        Upload Screenshot Manually
+                        Upload Screenshot
                       </button>
                       <button
-                        onClick={() => { setScreenshotError(null); handleFetchScreenshot(activeUrl, provider === 'microlink' ? 'mshots' : 'thumio'); }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1a1a2e]/60 hover:bg-[#1a1a2e] border border-white/10 rounded-lg text-gray-300 text-[11px] font-semibold transition-all"
+                        onClick={() => { setScreenshotError(null); handleFetchScreenshot(activeUrl, provider === 'microlink' ? 'sshot' : 'thumio'); }}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1a1a2e]/80 hover:bg-[#1a1a2e] border border-white/10 rounded-lg text-gray-300 text-[11px] font-semibold transition-all"
                       >
                         <RefreshCw className="w-3 h-3" />
-                        Try Different Provider
+                        Try Another Provider
                       </button>
                       <button
                         onClick={() => setScreenshotError(null)}
@@ -432,77 +447,79 @@ export default function App() {
                   filter: shadowIntensity > 0 ? `drop-shadow(0 ${shadowIntensity * 0.3}px ${shadowIntensity * 0.6}px rgba(0,0,0,${shadowIntensity * 0.0075}))` : 'none'
                 }}
               >
-              {/* 1. All-in-One Multi-Device Layout */}
-              {selectedLayout === 'multi' && (
-                <div className="w-full h-full max-w-full max-h-full flex items-center justify-center">
-                  <MultiDeviceShowcase 
-                    screens={screens}
-                    deviceTheme={deviceTheme}
-                    multiStyle={multiStyle}
-                    onSelectStyle={setMultiStyle}
-                  />
-                </div>
-              )}
-
-              {/* 2. Laptop & Mobile Duo */}
-              {selectedLayout === 'duo' && (
-                <div className="w-full max-w-4xl max-h-full flex items-end justify-center gap-4 select-none px-6">
-                  <div className="flex-1 max-w-[70%] max-h-full transition-transform hover:scale-[1.01]">
-                    <MacBookFrame imageSrc={screens.desktop} theme={deviceTheme} />
+                {/* 1. All-in-One Multi-Device Layout */}
+                {selectedLayout === 'multi' && (
+                  <div className="w-full h-full max-w-full max-h-full flex items-center justify-center">
+                    <MultiDeviceShowcase 
+                      screens={screens}
+                      deviceTheme={deviceTheme}
+                      multiStyle={multiStyle}
+                      onSelectStyle={setMultiStyle}
+                      snapEnabled={snapEnabled}
+                      setSnapEnabled={setSnapEnabled}
+                    />
                   </div>
-                  <div className="w-[20%] mb-2 z-20 transition-transform hover:scale-[1.03]">
-                    <IPhoneFrame imageSrc={screens.mobile || screens.desktop} theme={deviceTheme} />
+                )}
+
+                {/* 2. Laptop & Mobile Duo */}
+                {selectedLayout === 'duo' && (
+                  <div className="w-full max-w-4xl max-h-full flex items-end justify-center gap-4 select-none px-6">
+                    <div className="flex-1 max-w-[70%] max-h-full transition-transform hover:scale-[1.01]">
+                      <MacBookFrame imageSrc={screens.desktop} theme={deviceTheme} showReflection={showReflection} />
+                    </div>
+                    <div className="w-[20%] mb-2 z-20 transition-transform hover:scale-[1.03]">
+                      <IPhoneFrame imageSrc={screens.mobile || screens.desktop} theme={deviceTheme} showStatusBar={showStatusBar} showReflection={showReflection} />
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* 3. Safari Window Frame */}
-              {selectedLayout === 'browser' && (
-                <div className="w-full max-w-4xl max-h-full px-6 flex items-center justify-center">
-                  <SafariWindowFrame 
-                    imageSrc={screens.desktop} 
-                    url={activeUrl || 'https://espn.com'} 
-                    theme={deviceTheme} 
-                  />
-                </div>
-              )}
-
-              {/* 4. iMac Focus */}
-              {selectedLayout === 'imac' && (
-                <div className="w-full max-w-3xl max-h-full px-6 flex items-center justify-center">
-                  <IMacFrame imageSrc={screens.desktop} theme={deviceTheme} />
-                </div>
-              )}
-
-              {/* 5. MacBook Focus */}
-              {selectedLayout === 'macbook' && (
-                <div className="w-full max-w-3xl max-h-full px-6 flex items-center justify-center">
-                  <MacBookFrame imageSrc={screens.desktop} theme={deviceTheme} />
-                </div>
-              )}
-
-              {/* 6. iPhone Focus */}
-              {selectedLayout === 'iphone' && (
-                <div className="w-full h-full max-h-full flex items-center justify-center p-2">
-                  <div style={{ maxHeight: '90%', maxWidth: 280, width: '100%' }}>
-                    <IPhoneFrame imageSrc={screens.mobile || screens.desktop} theme={deviceTheme} />
+                {/* 3. Safari Window Frame */}
+                {selectedLayout === 'browser' && (
+                  <div className="w-full max-w-4xl max-h-full px-6 flex items-center justify-center">
+                    <SafariWindowFrame 
+                      imageSrc={screens.desktop} 
+                      url={activeUrl || 'https://apple.com'} 
+                      theme={deviceTheme} 
+                    />
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* 7. iPad Focus */}
-              {selectedLayout === 'ipad' && (
-                <div className="w-full h-full max-h-full flex items-center justify-center p-2">
-                  <div style={{ maxHeight: '90%', maxWidth: 380, width: '100%' }}>
-                    <IPadFrame imageSrc={screens.tablet || screens.desktop} theme={deviceTheme} />
+                {/* 4. iMac Focus */}
+                {selectedLayout === 'imac' && (
+                  <div className="w-full max-w-3xl max-h-full px-6 flex items-center justify-center">
+                    <IMacFrame imageSrc={screens.desktop} theme={deviceTheme} showReflection={showReflection} />
                   </div>
-                </div>
-              )}
+                )}
+
+                {/* 5. MacBook Focus */}
+                {selectedLayout === 'macbook' && (
+                  <div className="w-full max-w-3xl max-h-full px-6 flex items-center justify-center">
+                    <MacBookFrame imageSrc={screens.desktop} theme={deviceTheme} showReflection={showReflection} />
+                  </div>
+                )}
+
+                {/* 6. iPhone Focus */}
+                {selectedLayout === 'iphone' && (
+                  <div className="w-full h-full max-h-full flex items-center justify-center p-2">
+                    <div style={{ maxHeight: '90%', maxWidth: 290, width: '100%' }}>
+                      <IPhoneFrame imageSrc={screens.mobile || screens.desktop} theme={deviceTheme} showStatusBar={showStatusBar} showReflection={showReflection} />
+                    </div>
+                  </div>
+                )}
+
+                {/* 7. iPad Focus */}
+                {selectedLayout === 'ipad' && (
+                  <div className="w-full h-full max-h-full flex items-center justify-center p-2">
+                    <div style={{ maxHeight: '90%', maxWidth: 390, width: '100%' }}>
+                      <IPadFrame imageSrc={screens.tablet || screens.desktop} theme={deviceTheme} showReflection={showReflection} />
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
-  </div>
-);
+  );
 }

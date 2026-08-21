@@ -153,30 +153,34 @@ export const SmartHtmlImage = ({ src, alt = 'Browser View', className = '' }) =>
   );
 };
 
-/* ─────────────────────────────────────────────
-   iPhone 15 Pro  (393 × 852 logical pixels)
-   ───────────────────────────────────────────── */
-export const IPhoneFrame = ({ imageSrc, theme = 'dark', className = '' }) => {
-  const W = 290;   // outer frame width
-  const H = 590;   // outer frame height
-  const R = 45;    // outer corner radius
-  const bw = 13;   // total bezel = titanium (8) + inner black (5)
-  const iR = 36;   // inner screen corner radius
+/* ─────────────────────────────────────────────────────────────────────────────
+   1. iPhone 16 Pro (Titanium Finish, Dynamic Island, Chamfered Edge, Status Bar)
+   ───────────────────────────────────────────────────────────────────────────── */
+export const IPhoneFrame = ({
+  imageSrc,
+  theme = 'dark',
+  showStatusBar = true,
+  showReflection = true,
+  className = ''
+}) => {
+  const W = 300;   // outer frame width
+  const H = 610;   // outer frame height
+  const R = 48;    // outer corner radius
+  const bw = 12;   // ultra-thin modern titanium bezel
+  const iR = 38;   // inner screen corner radius
 
-  // screen rectangle - fully inside the frame
+  // Screen bounds
   const sx = bw;
   const sy = bw;
   const sw = W - bw * 2;
   const sh = H - bw * 2;
 
-  // Dynamic Island centered horizontally
-  const diW = 110, diH = 33, diR = 18;
+  // Dynamic Island
+  const diW = 100, diH = 28, diR = 14;
   const diX = W / 2 - diW / 2;
-  const diY = sy + 12;
+  const diY = sy + 10;
 
-  const frameFill = theme === 'dark'
-    ? 'url(#titaniumDark)'
-    : 'url(#titaniumLight)';
+  const isDark = theme === 'dark';
 
   return (
     <div className={`relative inline-block select-none ${className}`} style={{ width: '100%', lineHeight: 0 }}>
@@ -184,160 +188,316 @@ export const IPhoneFrame = ({ imageSrc, theme = 'dark', className = '' }) => {
         viewBox={`0 0 ${W} ${H}`}
         width="100%"
         height="auto"
-        style={{ display: 'block', overflow: 'visible', filter: 'drop-shadow(0 30px 60px rgba(0,0,0,0.75))' }}
+        style={{ display: 'block', overflow: 'visible', filter: 'drop-shadow(0 28px 56px rgba(0,0,0,0.75))' }}
       >
         <defs>
-          <linearGradient id="titaniumDark" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#5a5a62" />
-            <stop offset="20%" stopColor="#72727a" />
-            <stop offset="45%" stopColor="#3e3e44" />
-            <stop offset="70%" stopColor="#65656d" />
-            <stop offset="100%" stopColor="#48484f" />
+          {/* Grade 5 Titanium Finishes */}
+          <linearGradient id="iphoneTitaniumDark" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#484850" />
+            <stop offset="25%" stopColor="#2c2c32" />
+            <stop offset="50%" stopColor="#555560" />
+            <stop offset="75%" stopColor="#222228" />
+            <stop offset="100%" stopColor="#3a3a42" />
           </linearGradient>
-          <linearGradient id="titaniumLight" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#d0d0d8" />
-            <stop offset="25%" stopColor="#ebebf0" />
-            <stop offset="50%" stopColor="#b8b8c0" />
-            <stop offset="75%" stopColor="#dededc" />
-            <stop offset="100%" stopColor="#c8c8cf" />
+
+          <linearGradient id="iphoneTitaniumLight" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#e8e8f0" />
+            <stop offset="25%" stopColor="#c8c8d2" />
+            <stop offset="50%" stopColor="#f4f4fa" />
+            <stop offset="75%" stopColor="#b8b8c4" />
+            <stop offset="100%" stopColor="#dedee8" />
           </linearGradient>
-          <linearGradient id="screenGlare" x1="0%" y1="0%" x2="60%" y2="100%">
-            <stop offset="0%" stopColor="rgba(255,255,255,0.07)" />
-            <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+
+          {/* Chamfer rim highlight */}
+          <linearGradient id="iphoneRimSpecular" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.4)" />
+            <stop offset="30%" stopColor="rgba(255,255,255,0.08)" />
+            <stop offset="70%" stopColor="rgba(255,255,255,0.04)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0.25)" />
           </linearGradient>
+
+          {/* Diagonal Glass Sheen */}
+          <linearGradient id="iphoneScreenGlare" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.09)" />
+            <stop offset="35%" stopColor="rgba(255,255,255,0.03)" />
+            <stop offset="60%" stopColor="rgba(255,255,255,0)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0.02)" />
+          </linearGradient>
+
+          {/* Optical Camera Glare */}
+          <radialGradient id="cameraLensBlue" cx="40%" cy="40%" r="60%">
+            <stop offset="0%" stopColor="#2563eb" stopOpacity="0.8" />
+            <stop offset="50%" stopColor="#1e1b4b" stopOpacity="0.6" />
+            <stop offset="100%" stopColor="#020617" stopOpacity="1" />
+          </radialGradient>
+
           <clipPath id="iphoneScreenClip">
             <rect x={sx} y={sy} width={sw} height={sh} rx={iR} ry={iR} />
           </clipPath>
         </defs>
 
-        {/* Outer titanium body */}
-        <rect x={0} y={0} width={W} height={H} rx={R} ry={R} fill={frameFill} />
+        {/* Outer Titanium Chassis */}
+        <rect
+          x={0}
+          y={0}
+          width={W}
+          height={H}
+          rx={R}
+          ry={R}
+          fill={isDark ? 'url(#iphoneTitaniumDark)' : 'url(#iphoneTitaniumLight)'}
+        />
 
-        {/* Thin highlight edge on top-left */}
-        <rect x={0.5} y={0.5} width={W - 1} height={H - 1} rx={R - 0.5} ry={R - 0.5}
-          fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="1" />
+        {/* Chamfered Metallic Edge Stroke */}
+        <rect
+          x={0.75}
+          y={0.75}
+          width={W - 1.5}
+          height={H - 1.5}
+          rx={R - 0.75}
+          ry={R - 0.75}
+          fill="none"
+          stroke="url(#iphoneRimSpecular)"
+          strokeWidth="1.5"
+        />
 
-        {/* Side buttons (left) */}
-        <rect x={-3} y={120} width={4} height={30} rx={2} fill={theme === 'dark' ? '#4a4a52' : '#c0c0c8'}
-          style={{ filter: 'drop-shadow(-1px 0 3px rgba(0,0,0,0.5))' }} />
-        <rect x={-3} y={175} width={4} height={60} rx={2} fill={theme === 'dark' ? '#4a4a52' : '#c0c0c8'}
-          style={{ filter: 'drop-shadow(-1px 0 3px rgba(0,0,0,0.5))' }} />
-        <rect x={-3} y={250} width={4} height={60} rx={2} fill={theme === 'dark' ? '#4a4a52' : '#c0c0c8'}
-          style={{ filter: 'drop-shadow(-1px 0 3px rgba(0,0,0,0.5))' }} />
+        {/* Antenna Bands (Left & Right) */}
+        <line x1={0} y1={80} x2={bw - 4} y2={80} stroke={isDark ? '#1a1a20' : '#a0a0a8'} strokeWidth="1.5" />
+        <line x1={0} y1={H - 80} x2={bw - 4} y2={H - 80} stroke={isDark ? '#1a1a20' : '#a0a0a8'} strokeWidth="1.5" />
+        <line x1={W - bw + 4} y1={80} x2={W} y2={80} stroke={isDark ? '#1a1a20' : '#a0a0a8'} strokeWidth="1.5" />
+        <line x1={W - bw + 4} y1={H - 80} x2={W} y2={H - 80} stroke={isDark ? '#1a1a20' : '#a0a0a8'} strokeWidth="1.5" />
 
-        {/* Side button (right) */}
-        <rect x={W - 1} y={200} width={4} height={90} rx={2} fill={theme === 'dark' ? '#4a4a52' : '#c0c0c8'}
-          style={{ filter: 'drop-shadow(1px 0 3px rgba(0,0,0,0.5))' }} />
+        {/* Left Side Buttons: Action Button & Volume */}
+        <rect x={-3.5} y={115} width={4.5} height={28} rx={2} fill={isDark ? '#3a3a42' : '#b0b0ba'} stroke="#1e1e24" strokeWidth="0.5" />
+        <rect x={-3.5} y={160} width={4.5} height={52} rx={2} fill={isDark ? '#3a3a42' : '#b0b0ba'} stroke="#1e1e24" strokeWidth="0.5" />
+        <rect x={-3.5} y={225} width={4.5} height={52} rx={2} fill={isDark ? '#3a3a42' : '#b0b0ba'} stroke="#1e1e24" strokeWidth="0.5" />
 
-        {/* Bottom USB-C port */}
-        <rect x={W / 2 - 22} y={H - 10} width={44} height={7} rx={3.5}
-          fill={theme === 'dark' ? '#1a1a1e' : '#888'} />
-        {/* Bottom speaker grilles (dots) */}
-        {[-30, -20, -10, -2, 8, 18, 28].map((offset, i) => (
-          <circle key={i} cx={W / 2 + offset - 8} cy={H - 6} r={1.5}
-            fill={theme === 'dark' ? '#222' : '#999'} />
-        ))}
-        {[-30, -20, -10, -2, 8, 18, 28].map((offset, i) => (
-          <circle key={`r${i}`} cx={W / 2 + offset + 16} cy={H - 6} r={1.5}
-            fill={theme === 'dark' ? '#222' : '#999'} />
-        ))}
+        {/* Right Side Power Button */}
+        <rect x={W - 1} y={180} width={4.5} height={75} rx={2} fill={isDark ? '#3a3a42' : '#b0b0ba'} stroke="#1e1e24" strokeWidth="0.5" />
 
-        {/* Inner black bezel */}
-        <rect x={bw - 3} y={bw - 3} width={W - (bw - 3) * 2} height={H - (bw - 3) * 2}
-          rx={iR + 2} ry={iR + 2} fill="#0a0a0a" />
+        {/* Inner OLED Matrix Bezel */}
+        <rect
+          x={bw - 2}
+          y={bw - 2}
+          width={W - (bw - 2) * 2}
+          height={H - (bw - 2) * 2}
+          rx={iR + 1}
+          ry={iR + 1}
+          fill="#050507"
+        />
 
-        {/* Screen background */}
-        <rect x={sx} y={sy} width={sw} height={sh} rx={iR} ry={iR} fill="#000" />
+        {/* Screen Background Canvas */}
+        <rect x={sx} y={sy} width={sw} height={sh} rx={iR} ry={iR} fill="#000000" />
 
-        {/* Screen image content */}
+        {/* Screen Image Content */}
         <SmartSvgImage
           src={imageSrc}
-          x={sx} y={sy}
-          width={sw} height={sh}
+          x={sx}
+          y={sy}
+          width={sw}
+          height={sh}
           clipPath="url(#iphoneScreenClip)"
           preserveAspectRatio="xMidYMin slice"
         />
 
-        {/* Glass glare overlay */}
-        <rect x={sx} y={sy} width={sw} height={sh} rx={iR} ry={iR}
-          fill="url(#screenGlare)" />
+        {/* Realistic Glass Sheen / Glare */}
+        {showReflection && (
+          <rect
+            x={sx}
+            y={sy}
+            width={sw}
+            height={sh}
+            rx={iR}
+            ry={iR}
+            fill="url(#iphoneScreenGlare)"
+            style={{ mixBlendMode: 'screen', pointerEvents: 'none' }}
+          />
+        )}
 
-        {/* Dynamic Island */}
-        <rect x={diX} y={diY} width={diW} height={diH} rx={diR} ry={diR} fill="#000" />
-        <circle cx={diX + diW - 20} cy={diY + diH / 2} r={6}
-          fill="#0d0d0d" stroke="#1a1a1a" strokeWidth="1" />
-        <circle cx={diX + diW - 20} cy={diY + diH / 2} r={3} fill="#111" />
-        <circle cx={diX + diW - 21} cy={diY + diH / 2 - 1} r={1} fill="rgba(60,80,180,0.6)" />
+        {/* Dynamic Island Assembly */}
+        <rect x={diX} y={diY} width={diW} height={diH} rx={diR} ry={diR} fill="#000000" />
+        
+        {/* Dynamic Island TrueDepth sensor & Camera Lens */}
+        <circle cx={diX + diW - 18} cy={diY + diH / 2} r={6.5} fill="#0b0b12" stroke="#1c1c24" strokeWidth="0.75" />
+        <circle cx={diX + diW - 18} cy={diY + diH / 2} r={3.5} fill="url(#cameraLensBlue)" />
+        <circle cx={diX + diW - 19.5} cy={diY + diH / 2 - 1.5} r={1.2} fill="rgba(255,255,255,0.75)" />
+        
+        {/* FaceID Flood Illuminator */}
+        <circle cx={diX + 20} cy={diY + diH / 2} r={3} fill="#07070a" />
 
-        {/* Home indicator bar */}
-        <rect x={W / 2 - 55} y={H - bw - 10} width={110} height={4} rx={2}
-          fill="rgba(255,255,255,0.85)" />
+        {/* iOS Status Bar (Clock & Icons) */}
+        {showStatusBar && (
+          <g fill="#ffffff" style={{ opacity: 0.9 }}>
+            {/* Clock 9:41 */}
+            <text x={sx + 24} y={diY + diH / 2 + 4} fontSize="11" fontWeight="600" fontFamily="sans-serif" textAnchor="start">
+              9:41
+            </text>
+
+            {/* Cellular Signal Bars */}
+            <g transform={`translate(${sx + sw - 62}, ${diY + 6})`}>
+              <rect x="0" y="8" width="2.5" height="4" rx="0.5" />
+              <rect x="4" y="6" width="2.5" height="6" rx="0.5" />
+              <rect x="8" y="3" width="2.5" height="9" rx="0.5" />
+              <rect x="12" y="0" width="2.5" height="12" rx="0.5" />
+            </g>
+
+            {/* Wi-Fi Icon */}
+            <path
+              d={`M ${sx + sw - 42} ${diY + 12} A 6 6 0 0 1 ${sx + sw - 32} ${diY + 12} M ${sx + sw - 40} ${diY + 14} A 4 4 0 0 1 ${sx + sw - 34} ${diY + 14} M ${sx + sw - 38} ${diY + 16} A 2 2 0 0 1 ${sx + sw - 36} ${diY + 16}`}
+              stroke="#ffffff"
+              strokeWidth="1.5"
+              fill="none"
+              strokeLinecap="round"
+            />
+
+            {/* Battery Indicator Capsule */}
+            <rect x={sx + sw - 26} y={diY + 7} width="18" height="9.5" rx="3" fill="none" stroke="#ffffff" strokeWidth="1.2" />
+            <rect x={sx + sw - 24} y={diY + 9} width="12" height="5.5" rx="1.5" fill="#ffffff" />
+            <path d={`M ${sx + sw - 7} ${diY + 10} v 3.5`} stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
+          </g>
+        )}
+
+        {/* Bottom Home Indicator Bar */}
+        <rect x={W / 2 - 58} y={H - bw - 10} width={116} height={4.5} rx={2.25} fill="rgba(255,255,255,0.85)" />
+
+        {/* Bottom USB-C Port & Speaker Cutouts */}
+        <rect x={W / 2 - 18} y={H - 7} width={36} height={5} rx={2.5} fill={isDark ? '#141418' : '#707078'} />
+        {[-32, -24, -16, 16, 24, 32].map((offset, i) => (
+          <circle key={i} cx={W / 2 + offset} cy={H - 4.5} r={1.5} fill={isDark ? '#141418' : '#888890'} />
+        ))}
       </svg>
     </div>
   );
 };
 
-/* ─────────────────────────────────────────────
-   MacBook Pro 16"
-   ───────────────────────────────────────────── */
-export const MacBookFrame = ({ imageSrc, theme = 'dark', className = '' }) => {
-  const LW = 700;    // lid width
-  const LH = 420;    // lid height
-  const LR = 12;     // lid corner radius
-  const LB = 14;     // lid bezel thickness
-  const BW = LW + 80; // base/keyboard width
-  const BH = 22;     // base height
+/* ─────────────────────────────────────────────────────────────────────────────
+   2. MacBook Pro 16" (Liquid Retina XDR, Display Notch, Speaker Grilles, Aluminum)
+   ───────────────────────────────────────────────────────────────────────────── */
+export const MacBookFrame = ({
+  imageSrc,
+  theme = 'dark',
+  showReflection = true,
+  className = ''
+}) => {
+  const LW = 720;    // lid width
+  const LH = 435;    // lid height
+  const LR = 14;     // lid corner radius
+  const LB = 13;     // lid bezel
+  const BW = LW + 80; // unibody base width
+  const BH = 24;     // unibody base height
   const BR = 10;     // base corner radius
 
-  const bodyColor = theme === 'dark' ? '#1c1c1e' : '#dededc';
-  const hingeColor = theme === 'dark' ? '#111' : '#aaa';
-  const scrColor = theme === 'dark' ? '#0d0d0d' : '#0d0d0d';
-  const hiLight = theme === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.7)';
+  const isDark = theme === 'dark';
+  const lidX = BW / 2 - LW / 2;
 
   return (
     <div className={`relative inline-block select-none ${className}`} style={{ width: '100%', lineHeight: 0 }}>
-      <svg viewBox={`0 0 ${BW} ${LH + BH + 2}`} width="100%" height="auto"
-        style={{ display: 'block', overflow: 'visible', filter: 'drop-shadow(0 35px 70px rgba(0,0,0,0.7))' }}
+      <svg
+        viewBox={`0 0 ${BW} ${LH + BH + 6}`}
+        width="100%"
+        height="auto"
+        style={{ display: 'block', overflow: 'visible', filter: 'drop-shadow(0 36px 72px rgba(0,0,0,0.75))' }}
       >
         <defs>
-          <linearGradient id="mbLidGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor={theme === 'dark' ? '#2a2a2c' : '#f0f0ee'} />
-            <stop offset="100%" stopColor={bodyColor} />
+          <linearGradient id="mbUnibodyDark" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#323238" />
+            <stop offset="10%" stopColor="#24242a" />
+            <stop offset="90%" stopColor="#1a1a20" />
+            <stop offset="100%" stopColor="#141418" />
           </linearGradient>
-          <linearGradient id="mbBaseGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor={theme === 'dark' ? '#2c2c2e' : '#e8e8e6'} />
-            <stop offset="100%" stopColor={theme === 'dark' ? '#1a1a1c' : '#d4d4d2'} />
+
+          <linearGradient id="mbUnibodyLight" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#f4f4f6" />
+            <stop offset="10%" stopColor="#e2e2e6" />
+            <stop offset="90%" stopColor="#d0d0d6" />
+            <stop offset="100%" stopColor="#b8b8c0" />
           </linearGradient>
-          <clipPath id="mbScreenClip">
-            <rect x={BW / 2 - LW / 2 + LB} y={LB}
-              width={LW - LB * 2} height={LH - LB}
-              rx={6} ry={6} />
-          </clipPath>
-          <linearGradient id="mbGlare" x1="0%" y1="0%" x2="50%" y2="100%">
-            <stop offset="0%" stopColor="rgba(255,255,255,0.05)" />
+
+          <linearGradient id="mbBaseDark" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#303036" />
+            <stop offset="40%" stopColor="#222228" />
+            <stop offset="100%" stopColor="#121216" />
+          </linearGradient>
+
+          <linearGradient id="mbBaseLight" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#ececf0" />
+            <stop offset="40%" stopColor="#dadade" />
+            <stop offset="100%" stopColor="#c0c0c8" />
+          </linearGradient>
+
+          <linearGradient id="mbSpecularHighlight" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.3)" />
+            <stop offset="50%" stopColor="rgba(255,255,255,0.05)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0.3)" />
+          </linearGradient>
+
+          <linearGradient id="mbScreenGlare" x1="0%" y1="0%" x2="60%" y2="100%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.06)" />
+            <stop offset="40%" stopColor="rgba(255,255,255,0.02)" />
             <stop offset="100%" stopColor="rgba(255,255,255,0)" />
           </linearGradient>
+
+          <clipPath id="mbScreenClip">
+            <rect
+              x={lidX + LB}
+              y={LB}
+              width={LW - LB * 2}
+              height={LH - LB}
+              rx={8}
+              ry={8}
+            />
+          </clipPath>
         </defs>
 
-        {/* Lid */}
-        <rect x={BW / 2 - LW / 2} y={0} width={LW} height={LH} rx={LR} ry={LR} fill="url(#mbLidGrad)" />
-        <rect x={BW / 2 - LW / 2 + 0.5} y={0.5} width={LW - 1} height={LH - 1}
-          rx={LR - 0.5} ry={LR - 0.5} fill="none" stroke={hiLight} strokeWidth="1" />
+        {/* Display Lid Aluminum Shell */}
+        <rect
+          x={lidX}
+          y={0}
+          width={LW}
+          height={LH}
+          rx={LR}
+          ry={LR}
+          fill={isDark ? 'url(#mbUnibodyDark)' : 'url(#mbUnibodyLight)'}
+        />
 
-        {/* Rubber gasket */}
-        <rect x={BW / 2 - LW / 2 + LB - 3} y={LB - 3}
-          width={LW - (LB - 3) * 2} height={LH - LB + 3}
-          rx={9} ry={9} fill="#080808" />
+        {/* Lid Specular Rim Highlight */}
+        <rect
+          x={lidX + 0.5}
+          y={0.5}
+          width={LW - 1}
+          height={LH - 1}
+          rx={LR - 0.5}
+          ry={LR - 0.5}
+          fill="none"
+          stroke="url(#mbSpecularHighlight)"
+          strokeWidth="1"
+        />
 
-        {/* Screen area */}
-        <rect x={BW / 2 - LW / 2 + LB} y={LB}
-          width={LW - LB * 2} height={LH - LB}
-          rx={6} ry={6} fill={scrColor} />
+        {/* Thin Rubber Protective Gasket */}
+        <rect
+          x={lidX + LB - 2.5}
+          y={LB - 2.5}
+          width={LW - (LB - 2.5) * 2}
+          height={LH - LB + 2.5}
+          rx={10}
+          ry={10}
+          fill="#060608"
+        />
 
-        {/* Screen image */}
+        {/* Screen Background Canvas */}
+        <rect
+          x={lidX + LB}
+          y={LB}
+          width={LW - LB * 2}
+          height={LH - LB}
+          rx={8}
+          ry={8}
+          fill="#000000"
+        />
+
+        {/* Screen Image Content */}
         <SmartSvgImage
           src={imageSrc}
-          x={BW / 2 - LW / 2 + LB}
+          x={lidX + LB}
           y={LB}
           width={LW - LB * 2}
           height={LH - LB}
@@ -345,240 +505,482 @@ export const MacBookFrame = ({ imageSrc, theme = 'dark', className = '' }) => {
           preserveAspectRatio="xMidYMin slice"
         />
 
-        {/* Glare */}
-        <rect x={BW / 2 - LW / 2 + LB} y={LB}
-          width={LW - LB * 2} height={LH - LB}
-          rx={6} ry={6} fill="url(#mbGlare)" />
+        {/* Display Glare Overlay */}
+        {showReflection && (
+          <rect
+            x={lidX + LB}
+            y={LB}
+            width={LW - LB * 2}
+            height={LH - LB}
+            rx={8}
+            ry={8}
+            fill="url(#mbScreenGlare)"
+            style={{ mixBlendMode: 'screen', pointerEvents: 'none' }}
+          />
+        )}
 
-        {/* Notch */}
-        <rect x={BW / 2 - 60} y={0} width={120} height={LB + 2} fill={bodyColor} />
-        <rect x={BW / 2 - 55} y={0} width={110} height={LB + 4} fill="#080808" />
-        <circle cx={BW / 2} cy={(LB + 2) / 2} r={4} fill="#111" stroke="#1a1a1a" strokeWidth="0.5" />
-        <circle cx={BW / 2} cy={(LB + 2) / 2} r={2} fill="#0d0d0d" />
-        <circle cx={BW / 2 - 0.8} cy={(LB + 2) / 2 - 0.8} r={0.8} fill="rgba(60,80,180,0.5)" />
+        {/* MacBook Camera Notch (Liquid Retina XDR) */}
+        <path
+          d={`
+            M ${BW / 2 - 58} ${LB}
+            q 0 -4 4 -8
+            q 4 -4 8 -4
+            h 92
+            q 4 0 8 4
+            q 4 4 4 8
+            v 8
+            q 0 6 -6 6
+            h -104
+            q -6 0 -6 -6
+            z
+          `}
+          fill="#050508"
+        />
+        {/* FaceTime 1080p Lens */}
+        <circle cx={BW / 2} cy={LB + 4} r={4.5} fill="#0d0d16" stroke="#222" strokeWidth="0.5" />
+        <circle cx={BW / 2} cy={LB + 4} r={2.2} fill="#1e1b4b" />
+        <circle cx={BW / 2 - 1} cy={LB + 3} r={0.9} fill="rgba(255,255,255,0.7)" />
+        {/* Camera Active Green LED Indicator */}
+        <circle cx={BW / 2 + 15} cy={LB + 4} r={1.2} fill="#10b981" opacity="0.85" />
 
-        {/* Hinge */}
-        <rect x={BW / 2 - LW / 2 + 5} y={LH} width={LW - 10} height={3} fill={hingeColor} />
+        {/* Precision Hinge Bar */}
+        <rect x={lidX + 8} y={LH - 2} width={LW - 16} height={6} rx={2} fill={isDark ? '#0e0e12' : '#888890'} />
 
-        {/* Keyboard base */}
-        <rect x={0} y={LH + 3} width={BW} height={BH} rx={BR} ry={BR} fill="url(#mbBaseGrad)" />
-        <rect x={0.5} y={LH + 3.5} width={BW - 1} height={BH - 1}
-          rx={BR - 0.5} ry={BR - 0.5} fill="none" stroke={hiLight} strokeWidth="1" />
-        <rect x={BW / 2 - 80} y={LH + 6} width={160} height={10}
-          rx={4} fill={theme === 'dark' ? '#111' : '#ccc'} opacity="0.6" />
+        {/* Aluminum Unibody Keyboard Base */}
+        <rect
+          x={0}
+          y={LH + 4}
+          width={BW}
+          height={BH}
+          rx={BR}
+          ry={BR}
+          fill={isDark ? 'url(#mbBaseDark)' : 'url(#mbBaseLight)'}
+        />
+
+        {/* Base Rim Chamfer Stroke */}
+        <rect
+          x={0.5}
+          y={LH + 4.5}
+          width={BW - 1}
+          height={BH - 1}
+          rx={BR - 0.5}
+          ry={BR - 0.5}
+          fill="none"
+          stroke="url(#mbSpecularHighlight)"
+          strokeWidth="1"
+        />
+
+        {/* Front Opening Thumb Notch */}
+        <path
+          d={`
+            M ${BW / 2 - 42} ${LH + 4}
+            q 6 6 14 6
+            h 56
+            q 8 0 14 -6
+            z
+          `}
+          fill={isDark ? '#141418' : '#a8a8b0'}
+        />
+
+        {/* Precision Laser-Drilled Stereo Speaker Holes on Base */}
+        <g fill={isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.18)'}>
+          {[-320, -300, -280, 280, 300, 320].map((offset) => (
+            <rect key={offset} x={BW / 2 + offset} y={LH + 10} width={14} height={2} rx={1} />
+          ))}
+        </g>
+
+        {/* Soft Underside Surface Shadow */}
+        <ellipse cx={BW / 2} cy={LH + BH + 5} rx={BW * 0.46} ry={4} fill="rgba(0,0,0,0.5)" filter="blur(3px)" />
       </svg>
     </div>
   );
 };
 
-/* ─────────────────────────────────────────────
-   iMac 24"
-   ───────────────────────────────────────────── */
-export const IMacFrame = ({ imageSrc, theme = 'dark', className = '' }) => {
-  const W = 700;   // total width
-  const DH = 440;  // display height
-  const chin = 40; // chin below screen
-  const bw = 10;   // bezel
-  const R = 16;    // outer radius
-  const sR = 8;    // screen radius
+/* ─────────────────────────────────────────────────────────────────────────────
+   3. iMac 24" (Ultra-Thin Profile, Anodized Chin, Magnetic Cable Neck Stand)
+   ───────────────────────────────────────────────────────────────────────────── */
+export const IMacFrame = ({
+  imageSrc,
+  theme = 'dark',
+  showReflection = true,
+  className = ''
+}) => {
+  const W = 720;    // total width
+  const DH = 445;   // display height
+  const chin = 44;  // lower aluminum chin
+  const bw = 10;    // bezel
+  const R = 16;     // display corner radius
+  const sR = 8;     // screen inner radius
 
-  const bodyColor = theme === 'dark' ? '#1c1c1e' : '#f5f5f7';
-  const chinColor = theme === 'dark' ? '#242426' : '#f0f0f0';
+  const isDark = theme === 'dark';
 
   return (
     <div className={`relative inline-block select-none ${className}`} style={{ width: '100%', lineHeight: 0 }}>
-      <svg viewBox={`0 0 ${W} ${DH + chin + 80}`} width="100%" height="auto"
-        style={{ display: 'block', overflow: 'visible', filter: 'drop-shadow(0 40px 80px rgba(0,0,0,0.6))' }}
+      <svg
+        viewBox={`0 0 ${W} ${DH + chin + 90}`}
+        width="100%"
+        height="auto"
+        style={{ display: 'block', overflow: 'visible', filter: 'drop-shadow(0 40px 80px rgba(0,0,0,0.65))' }}
       >
         <defs>
-          <linearGradient id="imacBodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor={theme === 'dark' ? '#2a2a2c' : '#ffffff'} />
-            <stop offset="100%" stopColor={bodyColor} />
+          <linearGradient id="imacBodyDark" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#303036" />
+            <stop offset="100%" stopColor="#1e1e22" />
           </linearGradient>
+
+          <linearGradient id="imacBodyLight" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="100%" stopColor="#e8e8ec" />
+          </linearGradient>
+
+          <linearGradient id="imacChinDark" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#25252b" />
+            <stop offset="50%" stopColor="#3a3a44" />
+            <stop offset="100%" stopColor="#25252b" />
+          </linearGradient>
+
+          <linearGradient id="imacChinLight" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#dadade" />
+            <stop offset="50%" stopColor="#f4f4f8" />
+            <stop offset="100%" stopColor="#dadade" />
+          </linearGradient>
+
           <linearGradient id="imacStandGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor={theme === 'dark' ? '#2a2a2c' : '#d0d0ce'} />
-            <stop offset="50%" stopColor={theme === 'dark' ? '#4a4a4c' : '#e8e8e6'} />
-            <stop offset="100%" stopColor={theme === 'dark' ? '#2a2a2c' : '#d0d0ce'} />
+            <stop offset="0%" stopColor={isDark ? '#282830' : '#c8c8ce'} />
+            <stop offset="50%" stopColor={isDark ? '#464652' : '#f0f0f4'} />
+            <stop offset="100%" stopColor={isDark ? '#282830' : '#c8c8ce'} />
           </linearGradient>
+
           <clipPath id="imacScreenClip">
             <rect x={bw} y={bw} width={W - bw * 2} height={DH - bw} rx={sR} ry={sR} />
           </clipPath>
-          <linearGradient id="imacGlare" x1="0%" y1="0%" x2="40%" y2="100%">
-            <stop offset="0%" stopColor="rgba(255,255,255,0.06)" />
+
+          <linearGradient id="imacGlare" x1="0%" y1="0%" x2="50%" y2="100%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.07)" />
             <stop offset="100%" stopColor="rgba(255,255,255,0)" />
           </linearGradient>
         </defs>
 
-        {/* Display body */}
-        <rect x={0} y={0} width={W} height={DH + chin} rx={R} ry={R} fill="url(#imacBodyGrad)" />
-        <rect x={0.5} y={0.5} width={W - 1} height={DH + chin - 1} rx={R - 0.5} ry={R - 0.5}
-          fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
+        {/* Display Glass / Shell Body */}
+        <rect
+          x={0}
+          y={0}
+          width={W}
+          height={DH + chin}
+          rx={R}
+          ry={R}
+          fill={isDark ? 'url(#imacBodyDark)' : 'url(#imacBodyLight)'}
+        />
 
-        {/* Screen bezel area */}
-        <rect x={bw - 2} y={bw - 2} width={W - (bw - 2) * 2} height={DH - bw + 2}
-          rx={sR + 2} ry={sR + 2} fill="#050505" />
+        {/* Outer Edge Chamfer */}
+        <rect
+          x={0.75}
+          y={0.75}
+          width={W - 1.5}
+          height={DH + chin - 1.5}
+          rx={R - 0.75}
+          ry={R - 0.75}
+          fill="none"
+          stroke={isDark ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.9)'}
+          strokeWidth="1.5"
+        />
 
-        {/* Screen */}
+        {/* Screen Matrix Border */}
+        <rect x={bw - 2} y={bw - 2} width={W - (bw - 2) * 2} height={DH - bw + 2} rx={sR + 1} ry={sR + 1} fill="#050508" />
+
+        {/* Screen Canvas */}
         <rect x={bw} y={bw} width={W - bw * 2} height={DH - bw} rx={sR} ry={sR} fill="#000" />
 
-        {/* Screen image */}
+        {/* Screen Image Content */}
         <SmartSvgImage
           src={imageSrc}
-          x={bw} y={bw}
-          width={W - bw * 2} height={DH - bw}
+          x={bw}
+          y={bw}
+          width={W - bw * 2}
+          height={DH - bw}
           clipPath="url(#imacScreenClip)"
           preserveAspectRatio="xMidYMin slice"
         />
 
-        {/* Glare */}
-        <rect x={bw} y={bw} width={W - bw * 2} height={DH - bw} rx={sR} ry={sR} fill="url(#imacGlare)" />
+        {/* Glare Sheen */}
+        {showReflection && (
+          <rect
+            x={bw}
+            y={bw}
+            width={W - bw * 2}
+            height={DH - bw}
+            rx={sR}
+            ry={sR}
+            fill="url(#imacGlare)"
+            style={{ mixBlendMode: 'screen', pointerEvents: 'none' }}
+          />
+        )}
 
-        {/* Chin area */}
-        <rect x={0} y={DH} width={W} height={chin} fill={chinColor} />
+        {/* Lower Anodized Aluminum Chin */}
+        <rect
+          x={0}
+          y={DH}
+          width={W}
+          height={chin}
+          fill={isDark ? 'url(#imacChinDark)' : 'url(#imacChinLight)'}
+        />
+        {/* Subtle Chin separator line */}
+        <line x1={0} y1={DH} x2={W} y2={DH} stroke={isDark ? '#141418' : '#c0c0c6'} strokeWidth="1" />
 
-        {/* Camera */}
-        <circle cx={W / 2} cy={bw / 2 + 1} r={4} fill="#111" stroke="#1a1a1a" strokeWidth="0.5" />
-        <circle cx={W / 2} cy={bw / 2 + 1} r={2} fill="#0a0a0a" />
-        <circle cx={W / 2 - 0.8} cy={bw / 2} r={0.8} fill="rgba(60,80,180,0.5)" />
+        {/* 1080p FaceTime HD Camera in Top Bezel */}
+        <circle cx={W / 2} cy={bw / 2 + 1} r={4.5} fill="#0c0c12" stroke="#1c1c24" strokeWidth="0.5" />
+        <circle cx={W / 2} cy={bw / 2 + 1} r={2.2} fill="#1e1b4b" />
+        <circle cx={W / 2 - 0.8} cy={bw / 2} r={0.8} fill="rgba(255,255,255,0.7)" />
 
-        {/* Stand neck */}
+        {/* Precision Stand Neck (with Cable Pass-Through Hole) */}
         <path
-          d={`M ${W / 2 - 22} ${DH + chin} L ${W / 2 + 22} ${DH + chin} L ${W / 2 + 40} ${DH + chin + 55} L ${W / 2 - 40} ${DH + chin + 55} Z`}
+          d={`
+            M ${W / 2 - 24} ${DH + chin}
+            L ${W / 2 + 24} ${DH + chin}
+            L ${W / 2 + 42} ${DH + chin + 64}
+            L ${W / 2 - 42} ${DH + chin + 64}
+            Z
+          `}
           fill="url(#imacStandGrad)"
         />
-        <line x1={W / 2} y1={DH + chin + 2} x2={W / 2} y2={DH + chin + 52}
-          stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
 
-        {/* Stand base */}
-        <rect x={W / 2 - 100} y={DH + chin + 55} width={200} height={10} rx={5} fill="url(#imacStandGrad)" />
-        <rect x={W / 2 - 100} y={DH + chin + 55} width={200} height={10} rx={5}
-          fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
-        <ellipse cx={W / 2} cy={DH + chin + 70} rx={110} ry={6} fill="rgba(0,0,0,0.3)" />
+        {/* Cable Pass-Through Hole in Stand Neck */}
+        <circle
+          cx={W / 2}
+          cy={DH + chin + 34}
+          r={10}
+          fill={isDark ? '#14141a' : '#888892'}
+          stroke={isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.15)'}
+          strokeWidth="1"
+        />
+
+        {/* Anodized Stand Foot Base */}
+        <rect
+          x={W / 2 - 110}
+          y={DH + chin + 64}
+          width={220}
+          height={11}
+          rx={5.5}
+          fill="url(#imacStandGrad)"
+        />
+        <rect
+          x={W / 2 - 110}
+          y={DH + chin + 64}
+          width={220}
+          height={11}
+          rx={5.5}
+          fill="none"
+          stroke={isDark ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.8)'}
+          strokeWidth="1"
+        />
+
+        {/* Ground Surface Shadow */}
+        <ellipse cx={W / 2} cy={DH + chin + 80} rx={120} ry={7} fill="rgba(0,0,0,0.4)" filter="blur(4px)" />
       </svg>
     </div>
   );
 };
 
-/* ─────────────────────────────────────────────
-   iPad Pro 12.9"
-   ───────────────────────────────────────────── */
-export const IPadFrame = ({ imageSrc, theme = 'dark', className = '' }) => {
-  const W = 300;
-  const H = 415;
-  const R = 20;
+/* ─────────────────────────────────────────────────────────────────────────────
+   4. iPad Pro 12.9" (Liquid Retina XDR, Apple Pencil Magnetic Strip, Quad Audio)
+   ───────────────────────────────────────────────────────────────────────────── */
+export const IPadFrame = ({
+  imageSrc,
+  theme = 'dark',
+  showReflection = true,
+  className = ''
+}) => {
+  const W = 320;
+  const H = 435;
+  const R = 22;
   const bw = 12;
 
-  const bodyColor = theme === 'dark' ? '#1c1c1e' : '#f5f5f7';
+  const isDark = theme === 'dark';
 
   return (
     <div className={`relative inline-block select-none ${className}`} style={{ width: '100%', lineHeight: 0 }}>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="auto"
-        style={{ display: 'block', overflow: 'visible', filter: 'drop-shadow(0 25px 50px rgba(0,0,0,0.7))' }}
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        width="100%"
+        height="auto"
+        style={{ display: 'block', overflow: 'visible', filter: 'drop-shadow(0 26px 52px rgba(0,0,0,0.7))' }}
       >
         <defs>
-          <linearGradient id="ipadBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={theme === 'dark' ? '#2a2a2c' : '#ffffff'} />
-            <stop offset="100%" stopColor={bodyColor} />
+          <linearGradient id="ipadUnibodyDark" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#404048" />
+            <stop offset="50%" stopColor="#24242a" />
+            <stop offset="100%" stopColor="#303038" />
           </linearGradient>
+
+          <linearGradient id="ipadUnibodyLight" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#f0f0f4" />
+            <stop offset="50%" stopColor="#d6d6dc" />
+            <stop offset="100%" stopColor="#e4e4ea" />
+          </linearGradient>
+
           <clipPath id="ipadScreenClip">
-            <rect x={bw} y={bw} width={W - bw * 2} height={H - bw * 2} rx={12} ry={12} />
+            <rect x={bw} y={bw} width={W - bw * 2} height={H - bw * 2} rx={14} ry={14} />
           </clipPath>
-          <linearGradient id="ipadGlare" x1="0%" y1="0%" x2="50%" y2="100%">
-            <stop offset="0%" stopColor="rgba(255,255,255,0.06)" />
+
+          <linearGradient id="ipadGlare" x1="0%" y1="0%" x2="60%" y2="100%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.07)" />
             <stop offset="100%" stopColor="rgba(255,255,255,0)" />
           </linearGradient>
         </defs>
 
-        {/* Body */}
-        <rect x={0} y={0} width={W} height={H} rx={R} ry={R} fill="url(#ipadBodyGrad)" />
-        <rect x={0.5} y={0.5} width={W - 1} height={H - 1} rx={R - 0.5} ry={R - 0.5}
-          fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
+        {/* Aluminum Chassis */}
+        <rect
+          x={0}
+          y={0}
+          width={W}
+          height={H}
+          rx={R}
+          ry={R}
+          fill={isDark ? 'url(#ipadUnibodyDark)' : 'url(#ipadUnibodyLight)'}
+        />
 
-        {/* Inner bezel */}
-        <rect x={bw - 3} y={bw - 3} width={W - (bw - 3) * 2} height={H - (bw - 3) * 2}
-          rx={14} ry={14} fill="#080808" />
+        {/* Chamfer Edge Highlight */}
+        <rect
+          x={0.75}
+          y={0.75}
+          width={W - 1.5}
+          height={H - 1.5}
+          rx={R - 0.75}
+          ry={R - 0.75}
+          fill="none"
+          stroke={isDark ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.85)'}
+          strokeWidth="1.5"
+        />
 
-        {/* Screen */}
-        <rect x={bw} y={bw} width={W - bw * 2} height={H - bw * 2} rx={12} ry={12} fill="#000" />
+        {/* Inner OLED Matrix Bezel */}
+        <rect x={bw - 2} y={bw - 2} width={W - (bw - 2) * 2} height={H - (bw - 2) * 2} rx={16} ry={16} fill="#060608" />
 
-        {/* Screen image */}
+        {/* Screen Background Canvas */}
+        <rect x={bw} y={bw} width={W - bw * 2} height={H - bw * 2} rx={14} ry={14} fill="#000" />
+
+        {/* Screen Image Content */}
         <SmartSvgImage
           src={imageSrc}
-          x={bw} y={bw}
+          x={bw}
+          y={bw}
           width={W - bw * 2}
           height={H - bw * 2}
           clipPath="url(#ipadScreenClip)"
           preserveAspectRatio="xMidYMin slice"
         />
 
-        {/* Glare */}
-        <rect x={bw} y={bw} width={W - bw * 2} height={H - bw * 2} rx={12} ry={12} fill="url(#ipadGlare)" />
+        {/* Screen Glare */}
+        {showReflection && (
+          <rect
+            x={bw}
+            y={bw}
+            width={W - bw * 2}
+            height={H - bw * 2}
+            rx={14}
+            ry={14}
+            fill="url(#ipadGlare)"
+            style={{ mixBlendMode: 'screen', pointerEvents: 'none' }}
+          />
+        )}
 
-        {/* Camera */}
-        <circle cx={bw / 2} cy={H / 2} r={4} fill="#111" />
-        <circle cx={bw / 2} cy={H / 2} r={2} fill="#0a0a0a" />
-        <circle cx={bw / 2 - 0.5} cy={H / 2 - 0.5} r={0.7} fill="rgba(60,80,180,0.5)" />
+        {/* TrueDepth Camera in Landscape Bezel */}
+        <circle cx={W / 2} cy={bw / 2 + 1} r={3.5} fill="#0c0c14" stroke="#1c1c24" strokeWidth="0.5" />
+        <circle cx={W / 2} cy={bw / 2 + 1} r={1.8} fill="#1e1b4b" />
 
-        {/* Apple Pencil groove */}
-        <rect x={W - 4} y={H / 2 - 55} width={4} height={110} rx={2}
-          fill={theme === 'dark' ? '#2a2a2c' : '#e0e0de'} />
-        <rect x={W - 4} y={H / 2 - 55} width={1} height={110} rx={0.5} fill="rgba(255,255,255,0.15)" />
+        {/* Apple Pencil 2nd Gen Magnetic Wireless Charging Pad on Right Edge */}
+        <rect
+          x={W - 3.5}
+          y={H / 2 - 50}
+          width={3.5}
+          height={100}
+          rx={1.75}
+          fill={isDark ? '#2e2e36' : '#bebec6'}
+        />
 
-        {/* Volume buttons */}
-        <rect x={-3} y={H / 2 - 40} width={4} height={35} rx={2} fill={theme === 'dark' ? '#3a3a3c' : '#c8c8c6'} />
-        <rect x={-3} y={H / 2 + 10} width={4} height={35} rx={2} fill={theme === 'dark' ? '#3a3a3c' : '#c8c8c6'} />
+        {/* Volume Buttons (Right Side) */}
+        <rect x={W - 1} y={50} width={4} height={32} rx={2} fill={isDark ? '#3a3a42' : '#b0b0ba'} />
+        <rect x={W - 1} y={90} width={4} height={32} rx={2} fill={isDark ? '#3a3a42' : '#b0b0ba'} />
 
-        {/* Power button */}
-        <rect x={W / 2 - 20} y={-3} width={40} height={4} rx={2} fill={theme === 'dark' ? '#3a3a3c' : '#c8c8c6'} />
+        {/* Top Power Button with TouchID */}
+        <rect x={W - 75} y={-3.5} width={40} height={4.5} rx={2} fill={isDark ? '#3a3a42' : '#b0b0ba'} />
+
+        {/* Bottom Home Indicator Bar */}
+        <rect x={W / 2 - 50} y={H - bw - 9} width={100} height={4} rx={2} fill="rgba(255,255,255,0.8)" />
       </svg>
     </div>
   );
 };
 
-/* ─────────────────────────────────────────────
-   Safari / macOS Browser Window Frame
-   ───────────────────────────────────────────── */
-export const SafariWindowFrame = ({ imageSrc, url = 'https://example.com', theme = 'dark', className = '' }) => {
+/* ─────────────────────────────────────────────────────────────────────────────
+   5. Safari macOS Sequoia Glass Window Frame
+   ───────────────────────────────────────────────────────────────────────────── */
+export const SafariWindowFrame = ({
+  imageSrc,
+  url = 'https://example.com',
+  theme = 'dark',
+  className = ''
+}) => {
   const isDark = theme === 'dark';
 
   return (
     <div
-      className={`relative rounded-xl overflow-hidden select-none transition-all ${
+      className={`relative rounded-2xl overflow-hidden select-none transition-all ${
         isDark
-          ? 'bg-[#1c1c1e] border border-[#333] text-gray-200'
-          : 'bg-[#f5f5f7] border border-[#d1d1d6] text-gray-800'
+          ? 'bg-[#18181f]/90 border border-white/10 text-gray-200'
+          : 'bg-[#f4f4f8]/95 border border-black/10 text-gray-800'
       } ${className}`}
       style={{
         boxShadow: isDark
-          ? '0 30px 60px -15px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.05)'
-          : '0 30px 60px -15px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.8)',
+          ? '0 32px 64px -16px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.08), inset 0 1px 0 rgba(255,255,255,0.1)'
+          : '0 32px 64px -16px rgba(0,0,0,0.25), 0 0 0 1px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.8)',
+        backdropFilter: 'blur(20px)',
       }}
     >
-      {/* Title bar */}
-      <div className={`px-4 py-2.5 flex items-center justify-between border-b ${isDark ? 'border-[#2c2c2e]' : 'border-[#e5e5ea]'}`}>
-        <div className="flex items-center space-x-1.5 w-20">
-          <div className="w-3 h-3 rounded-full bg-[#ff5f56] border border-[#e0443e]" />
-          <div className="w-3 h-3 rounded-full bg-[#ffbd2e] border border-[#dea123]" />
-          <div className="w-3 h-3 rounded-full bg-[#27c93f] border border-[#1aab29]" />
+      {/* Title Bar with macOS Traffic Lights & Unified URL Capsule */}
+      <div className={`px-4 py-3 flex items-center justify-between border-b ${isDark ? 'border-white/5 bg-[#14141a]/60' : 'border-black/5 bg-white/60'}`}>
+        
+        {/* macOS Traffic Lights (Interactive Hover Glow) */}
+        <div className="flex items-center space-x-2 w-24">
+          <div className="group w-3.5 h-3.5 rounded-full bg-[#ff5f56] border border-[#e0443e] flex items-center justify-center cursor-pointer shadow-sm">
+            <span className="opacity-0 group-hover:opacity-100 text-[9px] font-bold text-red-950 transition-opacity">×</span>
+          </div>
+          <div className="group w-3.5 h-3.5 rounded-full bg-[#ffbd2e] border border-[#dea123] flex items-center justify-center cursor-pointer shadow-sm">
+            <span className="opacity-0 group-hover:opacity-100 text-[9px] font-bold text-yellow-950 transition-opacity">−</span>
+          </div>
+          <div className="group w-3.5 h-3.5 rounded-full bg-[#27c93f] border border-[#1aab29] flex items-center justify-center cursor-pointer shadow-sm">
+            <span className="opacity-0 group-hover:opacity-100 text-[8px] font-bold text-green-950 transition-opacity">+</span>
+          </div>
         </div>
 
-        <div className={`flex-1 max-w-sm mx-4 px-3 py-1 rounded-md text-xs flex items-center justify-center space-x-2 ${
-          isDark ? 'bg-[#2c2c2e] text-gray-400 border border-[#3a3a3c]' : 'bg-white text-gray-500 border border-[#d1d1d6]'
-        }`}>
-          <svg className="w-3 h-3 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        {/* Unified Safari Search & Security Capsule */}
+        <div
+          className={`flex-1 max-w-md mx-3 px-3 py-1.5 rounded-xl text-xs flex items-center justify-center space-x-2 transition-all ${
+            isDark
+              ? 'bg-[#22222d]/80 text-gray-300 border border-white/5 shadow-inner'
+              : 'bg-white/90 text-gray-600 border border-black/5 shadow-sm'
+          }`}
+        >
+          <svg className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
           </svg>
-          <span className="truncate">{url}</span>
+          <span className="truncate font-medium">{url}</span>
         </div>
 
-        <div className="w-20" />
+        {/* Right Action Icons (Share, Tabs, Reload) */}
+        <div className="w-24 flex items-center justify-end space-x-2 text-gray-400">
+          <svg className="w-3.5 h-3.5 opacity-60 hover:opacity-100 cursor-pointer" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <svg className="w-3.5 h-3.5 opacity-60 hover:opacity-100 cursor-pointer" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+        </div>
       </div>
 
-      {/* Content */}
-      <div className="relative overflow-hidden bg-white" style={{ aspectRatio: '16/10' }}>
+      {/* Browser Viewport Content */}
+      <div className="relative overflow-hidden bg-black" style={{ aspectRatio: '16/10' }}>
         <SmartHtmlImage src={imageSrc} alt="Browser View" className="w-full h-full object-cover object-top" />
       </div>
     </div>
   );
 };
-

@@ -92,15 +92,16 @@ export const checkImageLoads = (src) =>
 /**
  * Default URL shown when the app first loads
  */
-export const DEFAULT_URL = 'https://www.upwork.com/freelancers/samubin?mp_source=share';
+export const DEFAULT_URL = 'https://apple.com';
 
 /**
  * Sample Demo Screenshots for instant preview when no URL is provided.
+ * Features high-resolution, modern UI/UX digital product aesthetics.
  */
 export const DEFAULT_DEMO_SCREENS = {
-  desktop: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=2426&auto=format&fit=crop',
-  tablet: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?q=80&w=1000&auto=format&fit=crop',
-  mobile: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=1000&auto=format&fit=crop'
+  desktop: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2400&auto=format&fit=crop',
+  tablet: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?q=80&w=1600&auto=format&fit=crop',
+  mobile: 'https://images.unsplash.com/photo-1555774698-0b77e0d5fac6?q=80&w=1000&auto=format&fit=crop'
 };
 
 /**
