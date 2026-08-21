@@ -259,28 +259,32 @@ export default function App() {
       setScreens(resolvedScreens);
 
       await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
-      await new Promise((res) => setTimeout(res, 250));
+      await new Promise((res) => setTimeout(res, 200));
 
-      const { ratio } = canvasDim;
-      const isPortrait = ratio < 1;
-      const exportW = isPortrait ? 1080 : 2560;
-      const exportH = Math.round(exportW / ratio);
-      const scaleX = exportW / canvasDim.width;
+      const node = canvasRef.current;
+      const nodeWidth = node.offsetWidth || canvasDim.width;
+      const nodeHeight = node.offsetHeight || canvasDim.height;
 
-      const dataUrl = await toPng(canvasRef.current, {
-        quality: 1.0,
-        pixelRatio: scaleX,
+      // 3x High-definition crisp export
+      const pixelRatio = 3;
+
+      const dataUrl = await toPng(node, {
+        width: nodeWidth,
+        height: nodeHeight,
+        canvasWidth: Math.round(nodeWidth * pixelRatio),
+        canvasHeight: Math.round(nodeHeight * pixelRatio),
+        pixelRatio: pixelRatio,
         cacheBust: true,
-        includeQueryParams: true,
         skipFonts: false,
-        filter: (node) => {
-          if (node?.classList?.contains('no-export')) return false;
+        backgroundColor: bgPreset === 'transparent' ? null : (bgPreset === 'white' ? '#ffffff' : undefined),
+        filter: (child) => {
+          if (child?.classList?.contains('no-export')) return false;
           return true;
         },
       });
 
       const link = document.createElement('a');
-      link.download = `mockup-${selectedLayout}-${exportW}x${exportH}-${Date.now()}.png`;
+      link.download = `mockup-${selectedLayout}-${Math.round(nodeWidth * pixelRatio)}x${Math.round(nodeHeight * pixelRatio)}-${Date.now()}.png`;
       link.href = dataUrl;
       link.click();
 
@@ -295,9 +299,19 @@ export default function App() {
   };
 
   const activeBgObj = BACKGROUND_PRESETS.find((b) => b.id === bgPreset);
-  const activeBgClass = (bgPreset !== 'customColor' && bgPreset !== 'customImage') ? (activeBgObj ? activeBgObj.class : 'bg-slate-900') : '';
+  const activeBgClass = (bgPreset !== 'customColor' && bgPreset !== 'customImage') ? (activeBgObj ? activeBgObj.class : 'bg-white') : '';
 
   const getCanvasBgStyle = () => {
+    if (bgPreset === 'white') return { backgroundColor: '#ffffff' };
+    if (bgPreset === 'studiowhite') return { background: 'linear-gradient(to bottom, #ffffff, #f5f5f7, #e8e8ed)' };
+    if (bgPreset === 'cyber') return { background: 'linear-gradient(to bottom, #111116, #1a1a24, #0c0c10)' };
+    if (bgPreset === 'aurora') return { background: 'linear-gradient(to top right, #030712, #581c87, #020617)' };
+    if (bgPreset === 'sunset') return { background: 'linear-gradient(to top right, #e11d48, #9333ea, #4338ca)' };
+    if (bgPreset === 'ocean') return { background: 'linear-gradient(to top right, #0891b2, #1d4ed8, #030712)' };
+    if (bgPreset === 'emerald') return { background: 'linear-gradient(to top right, #065f46, #134e4a, #020617)' };
+    if (bgPreset === 'pastel') return { background: 'linear-gradient(to top right, #fbcfe8, #e9d5ff, #c7d2fe)' };
+    if (bgPreset === 'studio') return { background: 'linear-gradient(to bottom, #e5e7eb, #d1d5db, #9ca3af)' };
+    if (bgPreset === 'transparent') return { backgroundColor: 'transparent' };
     if (bgPreset === 'customColor') return { backgroundColor: customBgColor };
     if (bgPreset === 'customImage' && customBgImage) {
       return {
@@ -306,7 +320,7 @@ export default function App() {
         backgroundPosition: 'center'
       };
     }
-    return {};
+    return { backgroundColor: '#ffffff' };
   };
 
   return (
