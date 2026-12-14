@@ -2,7 +2,7 @@ import { memo } from 'react'
 import { finishes, models } from '../studio'
 import { DemoScreen } from './DemoScreen'
 
-function Screen({ id, image, fit, glare, x, y, w, h, r = 0, top = 0 }) {
+function Screen({ id, image, demo, fit, glare, x, y, w, h, r = 0, top = 0 }) {
   const align = { cover: 'xMidYMin slice', center: 'xMidYMid slice', bottom: 'xMidYMax slice', contain: 'xMidYMid meet', stretch: 'none' }
   return (
     <g transform={`translate(${x} ${y})`}>
@@ -17,7 +17,7 @@ function Screen({ id, image, fit, glare, x, y, w, h, r = 0, top = 0 }) {
       <g clipPath={`url(#${id}clip)`}>
         <rect width={w} height={h} fill="#09090a" />
         {image ? <image href={image} y={top} width={w} height={h - top} preserveAspectRatio={align[fit]} /> :
-          <DemoScreen id={id} width={w} height={h} />}
+          <DemoScreen id={id} demo={demo} width={w} height={h} />}
         {glare && <rect width={w} height={h} fill={`url(#${id}gloss)`} />}
       </g>
     </g>
@@ -50,8 +50,40 @@ function Metal({ id, finish }) {
   )
 }
 
+function WindowsLaptop(props) {
+  const { id } = props
+  const think = id === 'thinkpad'
+  const surface = id === 'surface'
+  const bottom = models[id].h - (think ? 40 : 26)
+  const side = surface ? 44 : 38
+  const bezel = think ? 24 : surface ? 21 : 12
+  const top = think ? 41 : surface ? 30 : 23
+  const radius = think ? 11 : surface ? 29 : 16
+  const base = think ? 'M2 0H1398L1380 29H20Z' : 'M1 0H1399Q1394 23 1351 23H49Q6 23 1 0Z'
+  return <>
+    <rect x={side} y="9" width={1400 - 2 * side} height={bottom - 6} rx={radius} fill="#141417" stroke={`url(#${id}edge)`} strokeWidth="5" />
+    {think && <path d="M600 10Q611 0 624 0H776Q789 0 800 10Z" fill="#222226" />}
+    <circle cx="700" cy={top / 2 + 4} r={think ? 7 : 4} fill="#090911" stroke="#414144" strokeWidth="2" />
+    <circle cx="701" cy={top / 2 + 3} r="2" fill="#3f4976" />
+    <Screen {...props} x={side + bezel} y={top} w={1400 - 2 * (side + bezel)} h={bottom - top - (think ? 50 : 25)} r={surface ? 14 : 3} />
+    {think && <g fontSize="19" fill="#c9c9cb" fontWeight="bold">
+      <text x="70" y={bottom - 15}>Lenovo</text>
+      <text x="1290" y={bottom - 15}>X1</text>
+      <circle cx="1324" cy={bottom - 28} r="3" fill="#ed424a" />
+    </g>}
+    <g transform={`translate(0 ${bottom})`}>
+      <path d={base} fill={`url(#${id}base)`} />
+      <path d={base} fill={`url(#${id}bevel)`} />
+      {think && <path d={base} fill="#0e0e12" opacity=".81" />}
+      {surface && <path d="M625 0h150l-10 6H635Z" fill="#0005" />}
+      <path d="M112 0h96m984 0h96" stroke="#111114" strokeWidth="7" />
+    </g>
+  </>
+}
+
 function Laptop(props) {
   const { id, menu } = props
+  if (id !== 'pro' && id !== 'air') return <WindowsLaptop {...props} />
   const air = id === 'air'
   const bottom = air ? 807 : 812
   const inset = air ? 14 : 18
@@ -81,11 +113,12 @@ function Laptop(props) {
 
 function TabletOrPhone(props) {
   const { id, status } = props
+  const statusColor = !props.image && props.demo === 'sound' ? '#211d1a' : 'white'
   const { w, h } = models[id]
-  const tablet = id === 'ipad'
-  const iphone = id === 'iphone'
-  const inset = tablet ? 32 : 16
-  const r = tablet ? 42 : id === 'galaxy' ? 17 : iphone ? 67 : 48
+  const tablet = models[id].type === 'tablet'
+  const island = id === 'iphone' || id === 'max'
+  const inset = { ipad: 32, ipadAir: 45, ipadMini: 57, tab: 24, max: 13, mini: 21, ultra: 14, oneplus: 12 }[id] ?? 16
+  const r = { ipad: 42, ipadAir: 52, ipadMini: 65, tab: 29, galaxy: 17, ultra: 35, mini: 59, max: 72, iphone: 67, oneplus: 56 }[id] ?? 48
   const edge = `url(#${id}edge)`
   return <>
     {!tablet && [146, 217, 300].map((y, index) =>
@@ -96,14 +129,20 @@ function TabletOrPhone(props) {
     <rect x="10" y="7" width={w - 20} height={h - 14} rx={r - 5} stroke="#28282b" strokeWidth="2" fill="#030304" />
     <Screen {...props} x={inset + 4} y={inset} w={w - inset * 2 - 8} h={h - inset * 2} r={Math.max(5, r - inset + 1)}
       top={!tablet && status ? 52 : 0} />
+    {tablet && <>
+      {id === 'tab' && <rect x="783" y="581" width="26" height="118" rx="10" fill="#030304" />}
+      <circle cx={w - inset / 2 - 3} cy={h / 2} r="6" fill="#191927" stroke="#353641" />
+      {id === 'tab' && <circle cx="805" cy="665" r="5" fill="#232332" />}
+    </>}
     {!tablet && <>
-      {iphone && <rect x="150" y="27" width="114" height="33" rx="17" fill="#030303" />}
-      <circle cx={iphone ? 246 : 207} cy="43" r={iphone ? 7 : 10} fill="#090910" />
-      <circle cx={iphone ? 245 : 207} cy="42" r="3" fill="#171a2a" />
-      {status && <g fill="white">
+      {island && <rect x={id === 'max' ? 155 : 150} y="27" width={id === 'max' ? 104 : 114} height="33" rx="17" fill="#030303" />}
+      {id === 'mini' && <path d="M119 20h176q-10 0-10 10v9q0 17-17 17H146q-17 0-17-17v-9q0-10-10-10Z" fill="#030304" />}
+      <circle cx={island ? 246 : 207} cy="43" r={island ? 7 : 10} fill="#090910" />
+      <circle cx={island ? 245 : 207} cy="42" r="3" fill="#171a2a" />
+      {status && <g fill={statusColor}>
         <text x="69" y="50" fontSize="17" fontWeight="bold">9:41</text>
         <path d="M287 49v-4h3v4zm5 0v-7h3v7zm5 0v-10h3v10zm5 0V36h3v13zM310 40q9-8 18 0l-9 10Z" />
-        <rect x="334" y="37" width="22" height="12" rx="3" stroke="white" strokeWidth="1.2" fill="none" />
+        <rect x="334" y="37" width="22" height="12" rx="3" stroke={statusColor} strokeWidth="1.2" fill="none" />
         <rect x="336" y="39" width="18" height="8" rx="1.5" />
         <rect x="358" y="41" width="2" height="4" rx="1" />
         <rect x="146" y={h - 30} width="122" height="5" rx="3" />
@@ -113,6 +152,36 @@ function TabletOrPhone(props) {
 }
 
 function Desktop(props) {
+  const { id, finish } = props
+  const edge = `url(#${id}edge)`
+  const base = `url(#${id}base)`
+  if (id === 'imac') return <>
+    <path d="M526 885H874L890 1122L946 1156V1166H454V1156L510 1122Z" fill={edge} />
+    <path d="M526 885H874L890 1122H510Z" fill="#0003" />
+    <rect x="2" y="2" width="1396" height="960" rx="37" fill={finishes[finish][1]} stroke={base} strokeWidth="4" />
+    <path d="M4 842V39Q4 4 39 4H1361Q1396 4 1396 39V842Z" fill="#f9f9f9" />
+    <circle cx="700" cy="21" r="7" fill="#1b1b22" />
+    <Screen {...props} x={39} y={40} w={1322} h={744} />
+  </>
+  if (id === 'dell' || id === 'lg') {
+    const wide = id === 'lg'
+    const bottom = wide ? 625 : 817
+    return <>
+      {wide ? <g fill="#212125" stroke={base} strokeWidth="4">
+        <rect x="652" y="583" width="96" height="206" />
+        <path d="M290 851Q700 660 1110 851H1049Q700 738 351 851Z" />
+      </g> : <>
+        <rect x="617" y="799" width="166" height="224" fill={edge} />
+        <rect x="676" y="886" width="48" height="83" rx="24" fill="#28282e" />
+        <path d="M474 994H926L1012 1044V1056H388V1044Z" fill={base} />
+        <path d="M388 1044H1012V1056H388Z" fill="#0005" />
+      </>}
+      <rect x="2" y="2" width="1396" height={bottom} rx="12" fill="#1b1b20" stroke={base} strokeWidth="4" />
+      <Screen {...props} x={14} y={14} w={1372} h={bottom - 48} r={3} />
+      <text x="700" y={bottom - 10} textAnchor="middle" fill="#dddde2" fontSize="18" fontWeight="bold">{wide ? 'LG' : 'DELL'}</text>
+      <circle cx="1365" cy={bottom - 16} r="3" fill="white" />
+    </>
+  }
   return <>
     <path d="M543 769h314l15 215 48 41v10H480v-10l48-41Z" fill="url(#displayedge)" />
     <path d="M543 769h314l15 215H528Z" fill="#111" opacity=".18" />
@@ -131,10 +200,11 @@ function Browser(props) {
   const start = chrome ? 52 : 14
   const ink = darkBrowser ? '#dfdfee' : '#535363'
   const fill = darkBrowser ? '#393941' : '#ffffff'
-  const address = url ? url.replace(/^https?:\/\//, '').slice(0, 51) : props.image ? '' : 'altura.travel'
+  const demoAddress = { sound: 'forma.example', cabin: 'still.example', alpine: 'altura.travel' }
+  const address = url ? url.replace(/^https?:\/\//, '').slice(0, 51) : props.image ? '' : demoAddress[props.demo]
   return <>
-    <defs><clipPath id="windowMask"><rect width={w} height={h} rx="23" /></clipPath></defs>
-    <g clipPath="url(#windowMask)" fill={ink} fontSize="18">
+    <defs><clipPath id={id + 'windowMask'}><rect width={w} height={h} rx="23" /></clipPath></defs>
+    <g clipPath={`url(#${id}windowMask)`} fill={ink} fontSize="18">
       <rect width={w} height={h} fill={darkBrowser ? '#24242a' : arc ? '#c9d5ef' : '#e8e8ee'} />
       {['#ff5d55', '#ffc02f', '#27c640'].map((color, i) =>
         <circle key={color} fill={color} cx={arc ? 18 + 20 * i : 28 + 26 * i} cy={chrome ? 25 : 32} r={arc ? 7 : 8.5} />)}

@@ -23,14 +23,14 @@ function ProjectName({ name, change, saveStatus }) {
   </div>
 }
 
-export function Header({ project, change, saveStatus, undo, redo, onPreview, onExport, exporting, options, setOptions }) {
+export function Header({ project, change, saveStatus, goHome, undo, redo, onPreview, onExport, exporting, options, setOptions }) {
   const [dialog, setDialog] = useState(false)
   const [width, height] = ratios[project.ratio]
   const { format, scale } = options
   const exportNow = () => { setDialog(false); onExport() }
   return (
     <header>
-      <div className="brand"><img src="/favicon.svg" alt="" /><h1>WebMockup<span> Studio</span></h1></div>
+      <a className="brand" href="/" onClick={goHome} aria-label="WebMockup home"><img src="/favicon.svg" alt="" /><h1>WebMockup<span> Studio</span></h1></a>
       <div className="header-rule" />
       <ProjectName name={project.name} change={change} saveStatus={saveStatus} />
       <div className="header-actions">

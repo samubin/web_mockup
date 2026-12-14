@@ -15,7 +15,7 @@ header {
   gap: 23px; background: white; border-bottom: 1px solid var(--line); z-index: 2;
 }
 .brand, .header-actions, .project-name, .history-actions, .export-actions, .save-status { display: flex; align-items: center }
-.brand { gap: 10px }
+.brand, .brand:hover { gap: 10px; color: inherit; text-decoration: none }
 .brand img { width: 33px; height: 33px }
 .brand h1 span { color: var(--dim); font-weight: 480 }
 .header-rule, .tool-group i { background: var(--line); width: 1px; height: 24px; flex-shrink: 0 }
@@ -72,6 +72,23 @@ section:last-child { padding-bottom: 30px }
 .dropzone:hover, .individual button:hover, .samples button:hover { background: var(--tint); color: var(--accent) }
 
 .device-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px }
+.create-combo { font-size: 12px; color: #5344dc; gap: 3px; padding: 0 5px; border-radius: 6px }
+.create-combo:hover, .combo-add:hover { background: var(--tint) }
+.create-combo svg.lucide { width: 14px; height: 14px; stroke-width: 2.2 }
+.combo-picker, .combo-item, .combo-count, .combo-confirm { display: flex; align-items: center; gap: 6px }
+.combo-picker .select, .combo-item .select { flex: 1; min-width: 0 }
+.combo-picker .icon-button { color: var(--accent); background: var(--tint); height: 38px; width: 38px }
+.combo-count, .combo-confirm { justify-content: space-between }
+.combo-count span { font-size: 12px; color: var(--dim) }
+.combo-item { gap: 2px }
+.combo-item .icon-button { width: 28px }
+.combo-item svg.lucide, .combo-add svg.lucide, .delete-combo svg.lucide { width: 15px; height: 15px }
+.combo-list { display: grid; gap: 8px }
+.combo-list select { padding-left: 9px; font-size: 12px; text-overflow: ellipsis }
+.combo-add { height: 35px; color: var(--accent); border: 1px dashed #bdb8ff; border-radius: 8px; font-size: 12px }
+.delete-combo { color: #aa3543; font-size: 12px; padding: 6px }
+.sidebar dialog:has(.combo-list) { width: min(365px, calc(100vw - 24px)) }
+.sidebar dialog:has(.combo-list) .segmented button { font-size: 12px }
 .device-grid button {
   flex-direction: column; gap: 6px; font-size: 12px; font-weight: 515; letter-spacing: -.16px;
   color: #4d505f; border: 1px solid #e6e7ee; background: #f9f9fb; border-radius: 10px;
@@ -268,6 +285,9 @@ kbd { font-family: inherit; font-size: 12px; background: var(--subtle); padding:
   .sidebar { grid-row: 3; border: none; border-top: 1px solid var(--border) }
   .sidebar-scroll { padding: 0 clamp(18px,5vw,36px); flex: 1 }
   .sidebar dialog { inset: auto 0 0; margin: 0 auto; width: min(100%, 480px); max-height: 56dvh; border-radius: 18px 18px 0 0 }
+  .sidebar dialog:has(.combo-list) { width: min(100%, 480px); max-height: 53dvh }
+  .sidebar dialog:has(.combo-list) .dialog-content { gap: 9px }
+  .sidebar dialog:has(.combo-list) .action { position: sticky; bottom: 8px; box-shadow: 0 9px 0 9px white }
   .sidebar dialog::backdrop { background: linear-gradient(transparent 46%, #2624472e) }
   .sidebar .dialog-content { padding: 18px 21px max(24px, env(safe-area-inset-bottom)) }
   .mobile-tabs { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); padding: 0 9px; border-bottom: 1px solid var(--line) }

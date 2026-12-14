@@ -1,5 +1,6 @@
-import { useEffect, useReducer, useState } from 'react'
-import { initialProject } from '../studio'
+import { useEffect, useReducer, useRef, useState } from 'react'
+import { initialProject, rememberPositions } from '../studio'
+import { startPatch } from '../starts'
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
@@ -43,7 +44,7 @@ function history(state, action) {
   const grouped = action.group && action.group === state.group &&
     (typeof action.group === 'symbol' || action.time - state.time < 800)
   return {
-    project: { ...project, ...patch },
+    project: { ...project, ...rememberPositions(project, patch) },
     past: grouped ? past : [...past.slice(-39), project],
     group: action.group, time: action.time, future: [],
   }
@@ -53,12 +54,19 @@ export function useProject() {
   const [state, dispatch] = useReducer(history, initialProject, start)
   const [ready, setReady] = useState(false)
   const [saveStatus, setSaveStatus] = useState('Loading')
+  const pendingSave = useRef(null)
   useEffect(() => {
     let active = true
-    draft().then(value => {
-      if (active && value) dispatch({ type: 'load', value: { ...initialProject, ...value } })
-    }).catch(() => {}).finally(() => {
-      if (active) setReady(true)
+    draft().catch(() => null).then(value => {
+      if (!active) return
+      const project = { ...initialProject, ...value }
+      const patch = startPatch(project, window.location.search)
+      dispatch({ type: 'load', value: project })
+      if (patch) {
+        dispatch({ patch })
+        window.history.replaceState(null, '', '/studio')
+      }
+      setReady(true)
     })
     return () => { active = false }
   }, [])
@@ -67,22 +75,40 @@ export function useProject() {
     if (!ready) return
     let active = true
     setSaveStatus('Saving')
-    const save = () => draft(state.project).then(() => {
-      if (active) setSaveStatus('Saved to this browser')
-    }).catch(() => {
-      if (active) setSaveStatus('Local save unavailable')
-    })
+    // Share the same write between autosave and an immediate return home.
+    let writing
+    const save = () => {
+      writing ??= draft(state.project).then(() => {
+        if (active) setSaveStatus('Saved to this browser')
+        return true
+      }).catch(() => {
+        if (active) setSaveStatus('Local save unavailable')
+        return false
+      })
+      return writing
+    }
+    pendingSave.current = save
     const timer = window.setTimeout(save, 250)
     window.addEventListener('pagehide', save)
     return () => {
       active = false
+      pendingSave.current = null
       window.clearTimeout(timer)
       window.removeEventListener('pagehide', save)
     }
   }, [state.project, ready])
 
+  async function goHome(event) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+    event.preventDefault()
+    const saved = await pendingSave.current?.()
+    if (saved || window.confirm('Your draft could not be saved. Leave the studio anyway?')) {
+      window.location.assign('/')
+    }
+  }
+
   return {
-    ready, saveStatus, project: state.project,
+    ready, saveStatus, goHome, project: state.project,
     change: (patch, group) => dispatch({ patch, group, time: Date.now() }),
     undo: state.past.length ? () => dispatch({ type: 'undo' }) : null,
     redo: state.future.length ? () => dispatch({ type: 'redo' }) : null,

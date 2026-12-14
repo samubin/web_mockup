@@ -14,6 +14,7 @@ export default function App() {
   const editor = useProject()
   const { project, change, undo, redo } = editor
   const [preview, setPreview] = useState(false)
+  const [comboPreview, setComboPreview] = useState(null)
   const [help, setHelp] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [options, setOptions] = useState({ format: 'png', scale: 2 })
@@ -145,10 +146,10 @@ export default function App() {
   return (
     <div className={'studio' + (preview ? ' preview-mode' : '')}>
       <Header {...editor} onPreview={() => setPreview(true)} onExport={exportImage} exporting={exporting} options={options} setOptions={setOptions} />
-      <ControlsSidebar project={project} change={change} chooseFile={chooseFile} upload={upload}
+      <ControlsSidebar project={project} change={change} chooseFile={chooseFile} upload={upload} setComboPreview={setComboPreview}
         provider={provider} setProvider={setProvider} capture={capture} loading={loading} cancel={cancel}
         error={error} clearError={() => setError('')} resetMedia={() => { cancel(); change({ url: '', address: null, screens: {} }) }} />
-      <Workspace project={project} change={change} canvas={canvas} preview={preview}
+      <Workspace project={comboPreview ? { ...project, ...comboPreview } : project} change={change} canvas={canvas} preview={preview}
         setPreview={setPreview} help={() => setHelp(true)} chooseFile={chooseFile} upload={upload}
         onExport={exportImage} exporting={exporting} />
       <input ref={file} type="file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
@@ -164,7 +165,7 @@ export default function App() {
           {[['Undo / redo', 'Ctrl Z / Ctrl Shift Z'], ['Nudge device', 'Arrow keys'], ['Preview', 'P'], ['Export', 'Ctrl S'], ['Help', '?']].map(([text, key]) =>
             <div key={text}>{text}<kbd>{key}</kbd></div>)}
         </div>
-        <button className="plain-button" onClick={() => { cancel(); change(initialProject); setHelp(false); setPreview(false) }}>Reset to demo</button>
+        <button className="plain-button" onClick={() => { cancel(); change({ ...initialProject, combos: project.combos }); setHelp(false); setPreview(false) }}>Reset to demo</button>
         <a className="credit" href="https://www.upwork.com/freelancers/samubin?mp_source=share" target="_blank" rel="noopener noreferrer">Hire the creator on Upwork <ExternalLink /></a>
       </Dialog>}
     </div>

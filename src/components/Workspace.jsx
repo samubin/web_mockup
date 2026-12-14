@@ -3,7 +3,7 @@ import {
   AlignEndHorizontal, BringToFront, Check, ChevronDown, CircleHelp, Download, Grid2x2, Hand, Magnet, Maximize,
   Minus, MousePointer2, Plus, Ratio, RotateCcw, Scan, SendToBack, Upload, X,
 } from 'lucide-react'
-import { backgroundStyle, clamp, models, ratios, scene } from '../studio'
+import { backgroundStyle, clamp, models, ratios, scene, switchLayout } from '../studio'
 import { calculateMagneticSnap } from '../hooks/useMagneticSnapping'
 import { IconButton } from './UI'
 import { DeviceFrame } from './DeviceFrames'
@@ -34,7 +34,7 @@ function Frame({ device, project }) {
         filter: intensity ? `drop-shadow(0 ${blur * 0.7}px ${blur}px rgba(22,17,55,${intensity * 0.65})) drop-shadow(0 ${blur * 0.15}px ${blur * 0.18}px rgba(22,17,55,${intensity * 0.4}))` : 'none',
       }}>
         <DeviceFrame id={id} image={project.screens[id] ?? project.screens[model.screen]} fit={project.fit} url={project.address ?? project.url}
-          finish={project.finish} status={project.status} menu={project.menu} glare={project.glare} darkBrowser={project.darkBrowser} />
+          demo={project.demo} finish={project.finish} status={project.status} menu={project.menu} glare={project.glare} darkBrowser={project.darkBrowser} />
       </div>
     </>
   )
@@ -180,7 +180,7 @@ export function Workspace({ project, change, canvas, preview, setPreview, help, 
             <label className="ratio-control">
               <Ratio size={18} />{project.ratio}<ChevronDown size={14} />
               <select aria-label="Aspect ratio" value={project.ratio}
-                onChange={event => change({ ratio: event.target.value, offsets: {} })}>
+                onChange={event => change(switchLayout(project, project.layout, event.target.value))}>
                 {Object.keys(ratios).map(key => <option key={key}>{key}</option>)}
               </select>
             </label>

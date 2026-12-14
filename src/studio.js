@@ -1,11 +1,24 @@
 export const models = {
   pro:     { label: 'MacBook Pro 16″', type: 'laptop', screen: 'desktop', w: 1400, h: 850 },
   air:     { label: 'MacBook Air 15″', type: 'laptop', screen: 'desktop', w: 1400, h: 830 },
+  xps:     { label: 'Dell XPS 13', type: 'laptop', screen: 'desktop', w: 1400, h: 872 },
+  thinkpad:{ label: 'ThinkPad X1 Carbon', type: 'laptop', screen: 'desktop', w: 1400, h: 895 },
+  surface: { label: 'Surface Laptop 13.8″', type: 'laptop', screen: 'desktop', w: 1400, h: 922 },
   iphone:  { label: 'iPhone 16 Pro', type: 'phone', screen: 'mobile', w: 414, h: 854 },
   galaxy:  { label: 'Galaxy S24 Ultra', type: 'phone', screen: 'mobile', w: 414, h: 860 },
   pixel:   { label: 'Pixel 9 Pro', type: 'phone', screen: 'mobile', w: 414, h: 874 },
+  max:     { label: 'iPhone 17 Pro Max', type: 'phone', screen: 'mobile', w: 414, h: 865 },
+  mini:    { label: 'iPhone 13 mini', type: 'phone', screen: 'mobile', w: 414, h: 847 },
+  ultra:   { label: 'Galaxy S25 Ultra', type: 'phone', screen: 'mobile', w: 414, h: 867 },
+  oneplus: { label: 'OnePlus 13', type: 'phone', screen: 'mobile', w: 414, h: 895 },
   ipad:    { label: 'iPad Pro 13″', type: 'tablet', screen: 'tablet', w: 820, h: 1090 },
+  ipadAir: { label: 'iPad Air 11″', type: 'tablet', screen: 'tablet', w: 820, h: 1170 },
+  ipadMini:{ label: 'iPad mini', type: 'tablet', screen: 'tablet', w: 820, h: 1200 },
+  tab:     { label: 'Galaxy Tab S10 Ultra', type: 'tablet', screen: 'tablet', w: 820, h: 1280 },
   display: { label: 'Studio Display 27″', type: 'desktop', screen: 'desktop', w: 1400, h: 1040 },
+  imac:    { label: 'iMac 24″', type: 'desktop', screen: 'desktop', w: 1400, h: 1170 },
+  dell:    { label: 'Dell UltraSharp 27″', type: 'desktop', screen: 'desktop', w: 1400, h: 1060 },
+  lg:      { label: 'LG UltraWide 34″', type: 'desktop', screen: 'desktop', w: 1400, h: 852 },
   safari:  { label: 'Safari', type: 'browser', screen: 'desktop', w: 1400, h: 920 },
   chrome:  { label: 'Google Chrome', type: 'browser', screen: 'desktop', w: 1400, h: 960 },
   arc:     { label: 'Arc Browser', type: 'browser', screen: 'desktop', w: 1400, h: 900 },
@@ -15,11 +28,24 @@ export const groups = {
   multi: 'Multi', laptop: 'Laptop', phone: 'Phone', tablet: 'Tablet', desktop: 'Desktop', browser: 'Browser',
 }
 
+export const combos = {
+  pcTrio: { name: 'PC + Tablet + Phone', ids: ['dell', 'tab', 'ultra'] },
+  windowsTrio: { name: 'Laptop + Tablet + Phone', ids: ['xps', 'tab', 'pixel'] },
+  appleTrio: { name: 'iMac + iPad Air + iPhone', ids: ['imac', 'ipadAir', 'max'] },
+  surfaceDuo: { name: 'Surface Laptop + OnePlus', ids: ['surface', 'oneplus'] },
+  pcDuo: { name: 'UltraWide + Galaxy S25 Ultra', ids: ['lg', 'ultra'] },
+  desk: { name: 'ThinkPad + UltraSharp', ids: ['thinkpad', 'dell'], arrangement: 'row' },
+  phones: { name: 'iPhone + Galaxy + Pixel', ids: ['max', 'ultra', 'pixel'], arrangement: 'row' },
+  tablets: { name: 'iPad Air + Galaxy Tab', ids: ['ipadAir', 'tab'], arrangement: 'row' },
+  studio: { name: 'Windows studio · 4 devices', ids: ['dell', 'thinkpad', 'tab', 'ultra'] },
+}
+
 export const layouts = {
   duo: 'MacBook Pro + iPhone 16 Pro',
+  trio: 'MacBook + iPad + iPhone',
+  ...Object.fromEntries(Object.entries(combos).map(([id, combo]) => [id, combo.name])),
   airDuo: 'MacBook Air + Pixel 9 Pro',
   tabletDuo: 'iPad Pro + iPhone 16 Pro',
-  trio: 'MacBook + iPad + iPhone',
   cascade: 'Studio cascade · 4 devices',
   horizon: 'Side by side · 4 devices',
   floating: 'Floating · 4 devices',
@@ -62,10 +88,10 @@ export const backgrounds = {
 
 export const transforms = { size: 100, shadow: 55, tiltX: 0, tiltY: 0, rotation: 0, offsets: {} }
 export const initialProject = {
-  name: 'Untitled mockup', layout: 'duo', ratio: '16:10', finish: 'silver',
+  name: 'Untitled mockup', layout: 'duo', ratio: '16:10', finish: 'silver', demo: 'alpine',
   menu: false, status: true, glare: false, snap: true, darkBrowser: false,
   background: 'dawn', color: '#b0bdfa', wallpaper: null,
-  url: '', address: null, screens: {}, fit: 'cover', ...transforms,
+  url: '', address: null, screens: {}, fit: 'cover', combos: {}, ...transforms,
 }
 
 export function backgroundStyle(project) {
@@ -97,21 +123,96 @@ const portrait = {
   floating: [composition('display', 139, 590, 622, -5), composition('pro', 135, 862, 686, 5), composition('ipad', 154, 1270, 325, -5), composition('iphone', 535, 1278, 199, 4)],
 }
 
+// Reuse the hand-placed compositions when the chosen device types match.
+function showcase(ids, vertical) {
+  const byType = new Map(ids.map(id => [models[id].type, id]))
+  if (byType.size !== ids.length || !byType.has('phone')) return
+  let template
+  if (ids.length === 4) template = 'cascade'
+  if (ids.length === 3 && byType.has('tablet')) template = 'trio'
+  if (ids.length === 2) template = byType.has('tablet') ? 'tabletDuo' : 'duo'
+  if (!template) return
+  const tall = vertical && portrait[template]
+  let slots = tall || presets[template]
+  if (!tall && template === 'trio' && byType.has('desktop')) {
+    slots = [composition('display', 355, 815, 972), composition('ipad', 64, 855, 320), composition('iphone', 1260, 881, 224)]
+  }
+  const items = slots.map(slot => {
+    const id = byType.get(models[slot.id].type) ?? byType.get('desktop')
+    const { w, h } = models[id]
+    const factor = Math.min(slot.width / w, slot.height / h)
+    return { ...slot, id, width: w * factor, height: h * factor }
+  })
+  return { items, tall: Boolean(tall) }
+}
+
+// Normalize heights before fitting rows so phones and tablets keep their proportions.
+function arrangeRows(ids, width, height, mode) {
+  const gap = 0.08
+  const heights = { desktop: 1, laptop: 0.86, tablet: 0.78, phone: 0.65 }
+  const pieces = ids.map(id => {
+    const model = models[id]
+    const h = heights[model.type]
+    return { id, width: h * model.w / model.h, height: h }
+  })
+  function pack(columns) {
+    const items = []
+    let totalWidth = 0
+    let totalHeight = 0
+    for (let i = 0; i < pieces.length; i += columns) {
+      const row = pieces.slice(i, i + columns)
+      const rowWidth = row.reduce((sum, item) => sum + item.width + gap, -gap)
+      totalWidth = Math.max(totalWidth, rowWidth)
+      totalHeight += Math.max(...row.map(item => item.height))
+      let x = -rowWidth / 2
+      for (const item of row) {
+        items.push(composition(item.id, x, totalHeight, item.width))
+        x += item.width + gap
+      }
+      totalHeight += gap
+    }
+    totalHeight -= gap
+    const scale = Math.min(width * 0.88 / totalWidth, height * 0.78 / totalHeight)
+    return { items, scale, centerX: 0, centerY: totalHeight / 2 }
+  }
+  if (mode === 'row') return pack(ids.length)
+  if (mode === 'grid') return pack(Math.ceil(ids.length / 2))
+  const choices = ids.map((_, i) => pack(i + 1))
+  return choices.sort((a, b) => b.scale - a.scale)[0]
+}
+
+function placement(project, width, height) {
+  const single = models[project.layout]
+  if (single) return {
+    items: [composition(project.layout, 0, single.h, single.w)],
+    centerX: single.w / 2, centerY: single.h / 2,
+    scale: Math.min(width * 0.82 / single.w, height * 0.8 / single.h),
+  }
+  const combo = project.combos?.[project.layout] ?? combos[project.layout]
+  let tall = width < height && Boolean(portrait[project.layout])
+  let items = (tall ? portrait : presets)[project.layout]
+  if (combo) {
+    const { ids, arrangement = 'auto' } = combo
+    const match = arrangement === 'auto' && showcase(ids, width < height)
+    if (!match) return arrangeRows(ids, width, height, arrangement)
+    tall = match.tall
+    items = match.items
+  }
+  return tall
+    ? { items, centerX: 450, centerY: 720, scale: Math.min(width / 900, height / 1340) }
+    : { items, centerX: 800, centerY: 500, scale: Math.min(width / 1600, height / 1000) }
+}
+
 export function scene(project) {
   const [width, height] = ratios[project.ratio]
-  const single = models[project.layout]
-  const vertical = width < height && portrait[project.layout]
-  const items = single ? [composition(project.layout, 0, single.h, single.w)] : vertical || presets[project.layout]
-  const scale = single
-    ? Math.min(width * 0.82 / single.w, height * 0.8 / single.h)
-    : vertical ? Math.min(width / 900, height / 1340) : Math.min(width / 1600, height / 1000)
+  const { items, centerX, centerY, scale } = placement(project, width, height)
   return items.map((item, i) => {
     const offset = project.offsets[item.id] ?? {}
     const factor = scale * project.size / 100
     return {
       id: item.id, angle: item.angle, z: offset.z ?? i,
-      x: width / 2 + (single ? 0 : (item.x - (vertical ? 450 : 800)) * factor) + (offset.x || 0),
-      y: height / 2 + (single ? 0 : (item.y - (vertical ? 720 : 500)) * factor) + (offset.y || 0),
+      x: width / 2 + (item.x - centerX) * factor + (offset.x || 0),
+      y: height / 2 + (item.y - centerY) * factor + (offset.y || 0),
       w: item.width * factor * (offset.scale ?? 1),
       h: item.height * factor * (offset.scale ?? 1),
     }
@@ -119,3 +220,15 @@ export function scene(project) {
 }
 
 export const clamp = (value, min, max) => Math.max(min, Math.min(value, max))
+
+// Keep edits to a saved combo separate for each canvas ratio.
+export function rememberPositions(project, patch) {
+  if (!patch.offsets || patch.layout || patch.ratio || !project.combos[project.layout]) return patch
+  const combo = project.combos[project.layout]
+  const positions = { ...combo.positions, [project.ratio]: patch.offsets }
+  return { ...patch, combos: { ...project.combos, [project.layout]: { ...combo, positions } } }
+}
+
+export function switchLayout(project, layout, ratio = project.ratio) {
+  return { layout, ratio, offsets: project.combos[layout]?.positions?.[ratio] ?? {} }
+}

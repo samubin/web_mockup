@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { backgroundStyle, initialProject, layouts, models, ratios, scene } from '../src/studio.js'
+import { backgroundStyle, initialProject, layouts, models, ratios, rememberPositions, scene, switchLayout } from '../src/studio.js'
 import { calculateMagneticSnap } from '../src/hooks/useMagneticSnapping.js'
 import { captureSite, normalizeUrl } from '../src/services/screenshotService.js'
 
@@ -19,6 +19,37 @@ test('every preset fits the artboard and retains the physical screen ratio', () 
       }
     }
   }
+})
+
+test('custom combos keep every chosen model on landscape and portrait canvases', () => {
+  const selections = [
+    ['xps', 'tab', 'max'], ['lg', 'ipadAir', 'ultra'], ['pixel', 'max'],
+    ['imac', 'ipadMini', 'oneplus', 'surface'], ['dell', 'lg', 'pro', 'air', 'mini', 'max'],
+  ]
+  for (const ids of selections) {
+    for (const arrangement of ['auto', 'row', 'grid']) {
+      const combos = { custom: { ids, arrangement } }
+      for (const [ratio, [width, height]] of Object.entries(ratios)) {
+        const devices = scene({ ...initialProject, layout: 'custom', combos, ratio })
+        assert.deepEqual(devices.map(d => d.id).sort(), [...ids].sort())
+        for (const d of devices) {
+          assert.ok(d.x >= d.w / 2 && d.x + d.w / 2 <= width)
+          assert.ok(d.y >= d.h / 2 && d.y + d.h / 2 <= height)
+        }
+        if (arrangement === 'row') assert.deepEqual(devices.map(d => d.id), ids)
+      }
+    }
+  }
+})
+
+test('saved combos remember positions per ratio without moving the same model in other presets', () => {
+  const project = { ...initialProject, layout: 'custom', combos: { custom: { ids: ['pro', 'iphone'] } } }
+  const offsets = { iphone: { x: 22, y: -10, scale: 1.25, z: -1 } }
+  const edited = { ...project, ...rememberPositions(project, { offsets }) }
+  assert.deepEqual(switchLayout(edited, 'duo').offsets, {})
+  assert.deepEqual(switchLayout(edited, 'custom', '9:16').offsets, {})
+  assert.deepEqual(switchLayout(edited, 'custom', '16:10').offsets, offsets)
+  assert.deepEqual(switchLayout(project, 'custom').offsets, {})
 })
 
 test('moving, scaling and reordering a device leaves its sibling alone', () => {

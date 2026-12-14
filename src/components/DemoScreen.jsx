@@ -1,4 +1,38 @@
 import alpine from '../assets/alpine.webp'
+import cabin from '../assets/cabin.webp'
+import sound from '../assets/sound.webp'
+
+function Showcase({ product, portrait, w, h }) {
+  const ink = product ? '#211d1a' : '#fff'
+  const margin = portrait ? 30 : 72
+  const imageWidth = Math.max(w, h * 16 / 9)
+  return <g fill={ink}>
+    <image href={product ? sound : cabin} width={imageWidth} height={h}
+      x={(w - imageWidth) * (portrait ? 0.76 : 0.5)} preserveAspectRatio="xMidYMid slice" />
+    {product && portrait && <rect y={h * 0.7} width={w} height={h * 0.3} fill="#fff9f1" />}
+    <g transform={`translate(${margin} ${portrait ? 86 : 74})`}>
+      <text fontSize={portrait ? 28 : 37} fontWeight="bold" letterSpacing="-1.5">{product ? 'Forma®' : 'STILL /'}</text>
+      {portrait ? <path d="M302 -12h27m-27 9h27" stroke={ink} strokeWidth="2" /> :
+        <g fontSize="21" textAnchor="end">
+          <text x="840">{product ? 'Headphones' : 'Projects'}</text>
+          <text x="983">{product ? 'Our story' : 'Studio'}</text>
+          <text x="1136">{product ? 'Bag (0)' : 'Contact'}</text>
+        </g>}
+    </g>
+    {product ? <g transform={`translate(${margin} ${portrait ? h * 0.81 : h * 0.45})`}>
+      <text fontSize={portrait ? 50 : 132} fontWeight="bold" letterSpacing={portrait ? -3 : -8}>
+        Pure<tspan x={portrait ? 116 : 0} dy={portrait ? 0 : 115}>sound.</tspan>
+      </text>
+      <g transform={portrait ? 'translate(0 18) scale(.64)' : 'translate(0 169)'}>
+        <rect width="206" height="58" rx="29" />
+        <text x="30" y="37" fill="white" fontSize="21">Shop now　→</text>
+      </g>
+    </g> : <g transform={`translate(${margin} ${h * 0.83})`}>
+      <text y={portrait ? -63 : -137} letterSpacing="3" fontSize={portrait ? 11 : 17}>01　 /　 RESIDENTIAL</text>
+      <text fontFamily="Georgia, serif" fontSize={portrait ? 63 : 130} letterSpacing="-3">Still House</text>
+    </g>}
+  </g>
+}
 
 function Brand() {
   return <g fill="white">
@@ -8,14 +42,18 @@ function Brand() {
 }
 
 // The demo behaves like a responsive website, with the same landscape on every screen.
-export function DemoScreen({ id, width, height }) {
+export function DemoScreen({ id, demo, width, height }) {
   const portrait = width < height
   const unit = width / (portrait ? 390 : 1280)
   const h = height / unit
   const w = width / unit
+  if (demo === 'sound' || demo === 'cabin') {
+    return <g transform={`scale(${unit})`}><Showcase product={demo === 'sound'} portrait={portrait} w={w} h={h} /></g>
+  }
   const imageWidth = Math.max(w, h * 1.777)
   const left = portrait ? 29 : 81
   const y = portrait ? h * 0.57 : h * 0.456
+  const headlineScale = portrait ? 0.54 : Math.min(1, h / 665)
   return (
     <g transform={`scale(${unit})`} fontFamily="Arial, sans-serif" fill="#fff">
       <defs>
@@ -49,7 +87,7 @@ export function DemoScreen({ id, width, height }) {
           <text x="1120" y="70">Get in touch</text>
         </g>
       )}
-      <g transform={`translate(${left} ${y}) scale(${portrait ? 0.54 : 1})`}>
+      <g transform={`translate(${left} ${y}) scale(${headlineScale})`}>
         <g fontFamily="Georgia, 'Times New Roman', serif" fontSize="120" letterSpacing="-5">
           <text>Beyond the</text>
           <text y="115" fontStyle="italic" letterSpacing="-4">ordinary.</text>

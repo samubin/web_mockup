@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import {
   ArrowRight, Check, ChevronDown, ChevronUp, Globe, ImagePlus, Laptop, Link2, LoaderCircle,
-  PanelsTopLeft, Plus, RotateCcw, Settings2, SlidersHorizontal, Smartphone, Tablet, Upload, X,
+  PanelsTopLeft, Pencil, Plus, RotateCcw, Settings2, SlidersHorizontal, Smartphone, Tablet, Upload, X,
 } from 'lucide-react'
-import { backgrounds, finishes, groupFor, groups, layouts, models, transforms } from '../studio'
+import { backgrounds, finishes, groupFor, groups, layouts, models, scene, switchLayout, transforms } from '../studio'
+import { ComboBuilder } from './ComboBuilder'
 import { providers } from '../services/screenshotService'
 import { DeviceThumbnail } from './DeviceThumbnail'
 import { Dialog, IconButton, Select } from './UI'
@@ -81,18 +82,22 @@ function Source({ project, change, chooseFile, upload, capture, loading, cancel,
   </>
 }
 
-function Devices({ project, change, settings }) {
+function Devices({ project, change, settings, build }) {
   const group = groupFor(project.layout)
-  const options = group === 'multi' ? layouts : Object.fromEntries(
+  const options = Object.fromEntries(
     Object.entries(models).filter(([, model]) => model.type === group).map(([key, model]) => [key, model.label]),
   )
   const switchTo = layout => {
-    if (layout !== project.layout) change({ layout, offsets: {} })
+    if (layout === 'new') return build(false)
+    if (layout !== project.layout) change(switchLayout(project, layout))
   }
   return <>
     <div className="heading">
       <h2>Device</h2>
-      <IconButton label="Device settings" onClick={settings}><SlidersHorizontal /></IconButton>
+      <div>
+        <button className="create-combo" onClick={() => build(false)}><Plus />Create combo</button>
+        <IconButton label="Device settings" onClick={settings}><SlidersHorizontal /></IconButton>
+      </div>
     </div>
     <div className="device-grid">
       {Object.entries(groups).map(([id, label]) => (
@@ -104,15 +109,28 @@ function Devices({ project, change, settings }) {
         </button>
       ))}
     </div>
-    {Object.keys(options).length > 1 ?
-      <Select label="Device model" value={project.layout} options={options} onChange={switchTo} /> :
-      <button className="select single-model" onClick={settings}>{models[project.layout].label}<Settings2 /></button>}
+    {group === 'multi' ? <div className="combo-picker">
+      <label className="select">
+        <select aria-label="Device model" value={project.layout} onChange={event => switchTo(event.target.value)}>
+          <option value="new">+ Create combo</option>
+          {!!Object.keys(project.combos).length && <optgroup label="My combos">
+            {Object.entries(project.combos).map(([key, combo]) => <option key={key} value={key}>{combo.name}</option>)}
+          </optgroup>}
+          <optgroup label="Presets">
+            {Object.entries(layouts).map(([key, title]) => <option key={key} value={key}>{title}</option>)}
+          </optgroup>
+        </select>
+        <ChevronDown />
+      </label>
+      {project.combos[project.layout] && <IconButton label="Edit combo" onClick={() => build(true)}><Pencil /></IconButton>}
+    </div> : <Select label="Device model" value={project.layout} options={options} onChange={switchTo} />}
   </>
 }
 
 function DeviceSettings({ project, change }) {
   const group = groupFor(project.layout)
   const browser = group === 'browser'
+  const devices = scene(project)
   return <>
     {browser ? <>
       <Toggle label="Dark browser" checked={project.darkBrowser} onChange={darkBrowser => change({ darkBrowser })} />
@@ -127,9 +145,9 @@ function DeviceSettings({ project, change }) {
             <i style={{ backgroundColor: color }} />{title}
           </button>)}
       </div>
-      {(group === 'laptop' || group === 'multi' && project.layout !== 'tabletDuo') &&
+      {devices.some(d => d.id === 'pro' || d.id === 'air') &&
         <Toggle label="macOS menu bar" checked={project.menu} onChange={menu => change({ menu })} />}
-      {(group === 'phone' || group === 'multi') &&
+      {devices.some(d => models[d.id].type === 'phone') &&
         <Toggle label="Phone status bar" checked={project.status} onChange={status => change({ status })} />}
     </>}
     <Toggle label="Glass reflection" checked={project.glare} onChange={glare => change({ glare })} />
@@ -200,7 +218,7 @@ export function ControlsSidebar(props) {
           <Source {...props} settings={() => setDialog('Source settings')} />
         </section>
         <section className={tab === 'Device' ? 'current' : ''}>
-          <Devices {...controls} settings={() => setDialog('Device settings')} />
+          <Devices {...controls} settings={() => setDialog('Device settings')} build={edit => setDialog(edit ? 'edit' : 'create')} />
         </section>
         <section className={tab === 'Background' ? 'current' : ''}>
           <div className="heading">
@@ -214,7 +232,9 @@ export function ControlsSidebar(props) {
           <Adjustments {...controls} open={open} toggle={() => setOpen(!open)} />
         </section>
       </div>
-      {dialog && <Dialog title={dialog} onClose={() => setDialog(null)}>
+      {dialog === 'create' || dialog === 'edit' ?
+        <ComboBuilder {...controls} editing={dialog === 'edit'} setComboPreview={props.setComboPreview} onClose={() => setDialog(null)} /> :
+        dialog && <Dialog title={dialog} onClose={() => setDialog(null)}>
         {dialog === 'Device settings' && <DeviceSettings {...controls} />}
         {dialog === 'Background' && <BackgroundSettings {...controls} chooseFile={target => { setDialog(null); chooseFile(target) }} />}
         {dialog === 'Source settings' && <>
