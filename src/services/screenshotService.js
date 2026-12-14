@@ -1,114 +1,76 @@
-/**
- * Screenshot Service
- * Multi-provider screenshot generation with mobile & tablet support, Cloudflare awareness, and automatic fallbacks.
- */
+export const providers = { auto: 'Automatic', microlink: 'Microlink', thumio: 'Thum.io', mshots: 'WordPress mShots', sshot: 'S-shot' }
 
-// Normalizes URL by ensuring https protocol
-export const normalizeUrl = (url) => {
-  if (!url) return '';
-  let cleanUrl = url.trim();
-  if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
-    cleanUrl = 'https://' + cleanUrl;
-  }
-  return cleanUrl;
-};
-
-// Validates URL format
-export const isValidUrl = (url) => {
+export function normalizeUrl(value) {
+  const text = value.trim()
   try {
-    const normalized = normalizeUrl(url);
-    new URL(normalized);
-    return true;
-  } catch (e) {
-    return false;
+    const url = new URL(/^[a-z]+:\/\//i.test(text) ? text : 'https://' + text)
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password || !url.hostname.includes('.') ||
+        /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(url.hostname) ||
+        /[\s\\]/.test(text) || text.includes('://') && !/^https?:\/\//i.test(text)) throw new Error()
+    return url.href
+  } catch {
+    throw new Error('Enter a public website URL, like example.com.')
   }
-};
+}
 
-/**
- * Returns screenshot image URLs for different viewports.
- * Providers:
- * 0: Microlink API (True Mobile Viewport & User-Agent)
- * 1: s-shot API (True Mobile/Tablet 390px/820px Viewport)
- * 2: Thum.io (ViewportWidth Responsive Crop)
- * 3: WordPress mShots (Reliable Desktop Fallback)
- */
-export const getScreenshotUrls = (rawUrl) => {
-  if (!rawUrl || !isValidUrl(rawUrl)) return null;
-  const url = normalizeUrl(rawUrl);
-  const encodedUrl = encodeURIComponent(url);
-
+function endpoints(url, screen) {
+  const [w, h] = { desktop: [1600, 1000], tablet: [820, 1180], mobile: [390, 844] }[screen]
+  const encoded = encodeURIComponent(url)
+  const mobile = screen !== 'desktop' ? '&viewport.isMobile=true&viewport.hasTouch=true&viewport.deviceScaleFactor=2' : ''
   return {
-    desktop: [
-      `https://api.microlink.io/?url=${encodedUrl}&screenshot=true&meta=false&embed=screenshot.url`,
-      `https://mini.s-shot.ru/1600x1000/PNG/1600/?${url}`,
-      `https://image.thum.io/get/width/1600/crop/1000/${url}`,
-      `https://s0.wp.com/mshots/v1/${encodedUrl}?w=1600&h=1000`
-    ],
-    tablet: [
-      `https://api.microlink.io/?url=${encodedUrl}&screenshot=true&viewport.width=820&viewport.height=1180&viewport.isMobile=true&viewport.hasTouch=true&meta=false&embed=screenshot.url`,
-      `https://mini.s-shot.ru/820x1180/PNG/820/?${url}`,
-      `https://image.thum.io/get/viewportWidth/820/width/820/crop/1180/${url}`,
-      `https://s0.wp.com/mshots/v1/${encodedUrl}?w=820&h=1180`
-    ],
-    mobile: [
-      `https://api.microlink.io/?url=${encodedUrl}&screenshot=true&viewport.width=390&viewport.height=844&viewport.isMobile=true&viewport.hasTouch=true&viewport.deviceScaleFactor=2&meta=false&embed=screenshot.url`,
-      `https://mini.s-shot.ru/390x844/PNG/390/?${url}`,
-      `https://image.thum.io/get/viewportWidth/390/width/390/crop/844/${url}`,
-      `https://s0.wp.com/mshots/v1/${encodedUrl}?w=390&h=844`
-    ]
-  };
-};
+    microlink: `https://api.microlink.io/?url=${encoded}&screenshot=true&meta=false&embed=screenshot.url&viewport.width=${w}&viewport.height=${h}${mobile}`,
+    thumio: `https://image.thum.io/get/noanimate/viewportWidth/${w}/width/${w}/crop/${h}/${url}`,
+    mshots: `https://s0.wp.com/mshots/v1/${encoded}?w=${w}&h=${h}`,
+    sshot: `https://mini.s-shot.ru/${w}x${h}/PNG/${w}/?${url}`,
+  }
+}
 
-/**
- * Returns an ordered array of fallback URLs for a given device type and selected provider index.
- */
-export const getFallbackUrls = (rawUrl, deviceType = 'desktop', preferredProviderIndex = 0) => {
-  const allUrls = getScreenshotUrls(rawUrl);
-  if (!allUrls || !allUrls[deviceType]) return [];
+// Keep all images self-contained so exports never need to contact an external server.
+export async function readImage(file) {
+  if (!/^image\/(png|jpeg|webp|avif|gif)$/i.test(file.type)) throw new Error('Choose a PNG, JPG, WebP, GIF or AVIF image.')
+  if (file.size > 20 * 1024 * 1024) throw new Error('Choose an image smaller than 20 MB.')
+  const src = await new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = () => reject(new Error('This image could not be read.'))
+    reader.readAsDataURL(file)
+  })
+  const image = new Image()
+  image.src = src
+  try {
+    await image.decode()
+  } catch {
+    throw new Error('This image could not be opened.')
+  }
+  if (image.naturalWidth < 10 || image.naturalHeight < 10) throw new Error('This image is too small.')
+  return src
+}
 
-  const providerUrls = allUrls[deviceType];
-  const preferred = providerUrls[preferredProviderIndex] || providerUrls[0];
-  const remaining = providerUrls.filter((_, idx) => idx !== preferredProviderIndex);
+async function captureScreen(url, screen, provider, signal) {
+  const urls = endpoints(url, screen)
+  const order = provider === 'auto' ? Object.keys(urls) : [provider]
+  for (const key of order) {
+    try {
+      const response = await fetch(urls[key], {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(provider === 'auto' ? 10000 : 25000)]),
+        referrerPolicy: 'no-referrer',
+      })
+      if (response.status !== 200) continue
+      return await readImage(await response.blob())
+    } catch {
+      if (signal.aborted) throw signal.reason
+    }
+  }
+  return null
+}
 
-  return [preferred, ...remaining];
-};
-
-/**
- * Checks if an image URL actually loaded valid image data.
- * Used to detect Cloudflare challenge pages or API errors.
- */
-export const checkImageLoads = (src) =>
-  new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      // Cloudflare returns a tiny HTML page — check if it has suspicious dimensions
-      const suspicious = img.naturalWidth < 50 || img.naturalHeight < 50;
-      resolve(!suspicious);
-    };
-    img.onerror = () => resolve(false);
-    img.src = src;
-  });
-
-/**
- * Default URL shown when the app first loads
- */
-export const DEFAULT_URL = 'https://apple.com';
-
-/**
- * Sample Demo Screenshots for instant preview on first load (Apple.com live screenshot feeds)
- */
-export const DEFAULT_DEMO_SCREENS = getScreenshotUrls(DEFAULT_URL);
-
-/**
- * Known Cloudflare-protected domains (partial list for UX hints)
- */
-export const CLOUDFLARE_HINTS = [
-  'cloudflare', 'discord', 'twitter', 'x.com', 'facebook', 'instagram',
-  'tiktok', 'reddit', 'shopify', 'medium', 'notion', 'linkedin'
-];
-
-export const mightBeCloudflared = (url) => {
-  const lower = url.toLowerCase();
-  return CLOUDFLARE_HINTS.some(h => lower.includes(h));
-};
-
+export async function captureSite(url, provider, signal) {
+  const keys = ['desktop', 'mobile', 'tablet']
+  const results = await Promise.all(keys.map(key => captureScreen(url, key, provider, signal)))
+  const fallback = results.find(Boolean)
+  if (!fallback) throw new Error('Capture failed. Try another provider or upload a screenshot.')
+  return {
+    screens: Object.fromEntries(keys.map((key, i) => [key, results[i] || fallback])),
+    missing: keys.filter((_, i) => !results[i]),
+  }
+}

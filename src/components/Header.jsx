@@ -1,63 +1,69 @@
-import React from 'react';
-import { Sparkles, Download, Layers, CheckCircle2, ExternalLink, User, Copy } from 'lucide-react';
+import { useState } from 'react'
+import { ChevronDown, CircleAlert, CloudCheck, Copy, Download, Eye, LoaderCircle, Pencil, Redo2, Undo2 } from 'lucide-react'
+import { ratios } from '../studio'
+import { Dialog, IconButton, Select } from './UI'
 
-const UPWORK_PROFILE_URL = 'https://www.upwork.com/freelancers/samubin?mp_source=share';
+function ProjectName({ name, change, saveStatus }) {
+  const [editing, edit] = useState(false)
+  const [title, setTitle] = useState(name)
+  return <div className="project-name">
+    {editing ? <input className="name-editor" value={title} aria-label="Mockup name" maxLength={68}
+      autoFocus onFocus={event => event.target.select()} onChange={event => setTitle(event.target.value)}
+      onKeyDown={event => {
+        if (event.key === 'Enter') event.target.blur()
+        if (event.key === 'Escape') edit(false)
+      }}
+      onBlur={() => { if (title.trim()) change({ name: title.trim() }); edit(false) }} /> :
+      <button title="Rename mockup" onClick={() => { setTitle(name); edit(true) }}>
+        <span>{name}</span><Pencil />
+      </button>}
+    <span className="save-status" title={saveStatus} aria-label={saveStatus}>
+      {saveStatus === 'Local save unavailable' ? <CircleAlert /> : saveStatus.startsWith('Saved') ? <CloudCheck /> : <LoaderCircle className="spin" />}
+    </span>
+  </div>
+}
 
-export const Header = ({ onExportPng, isExporting, activeUrl }) => {
+export function Header({ project, change, saveStatus, undo, redo, onPreview, onExport, exporting, options, setOptions }) {
+  const [dialog, setDialog] = useState(false)
+  const [width, height] = ratios[project.ratio]
+  const { format, scale } = options
+  const exportNow = () => { setDialog(false); onExport() }
   return (
-    <header className="w-full bg-[#0e0e14]/90 backdrop-blur-xl border-b border-[#252536] px-4 md:px-6 py-3 flex items-center justify-between z-40 select-none shadow-lg">
-      {/* Brand & Logo */}
-      <div className="flex items-center space-x-3">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 ring-1 ring-white/20">
-          <Layers className="w-5 h-5 text-white" />
+    <header>
+      <div className="brand"><img src="/favicon.svg" alt="" /><h1>WebMockup<span> Studio</span></h1></div>
+      <div className="header-rule" />
+      <ProjectName name={project.name} change={change} saveStatus={saveStatus} />
+      <div className="header-actions">
+        <div className="history-actions">
+          <IconButton label="Undo (Ctrl+Z)" onClick={undo} disabled={!undo}><Undo2 /></IconButton>
+          <IconButton label="Redo (Ctrl+Shift+Z)" onClick={redo} disabled={!redo}><Redo2 /></IconButton>
         </div>
-        <div>
-          <div className="flex items-center space-x-2">
-            <h1 className="text-base md:text-lg font-bold text-white tracking-wide">WebMockup Studio</h1>
-            <span className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-full">
-              PRO
-            </span>
-          </div>
-          <p className="text-[11px] text-gray-400 hidden sm:block">Ultra-Realistic Multi-Device Mockup & Interactive Studio</p>
+        <div className="header-rule" />
+        <button className="plain-button preview-button" onClick={onPreview} aria-label="Preview"><Eye /><span>Preview</span></button>
+        <div className="export-actions">
+          <button className="action" aria-label="Export" disabled={exporting} onClick={exportNow} title={`Download ${width * scale} × ${height * scale} ${format.toUpperCase()}`}>
+            {exporting ? <LoaderCircle className="spin" /> : <Download />}<span>{exporting ? 'Exporting' : 'Export'}</span>
+          </button>
+          <IconButton label="Export options" disabled={exporting} onClick={() => setDialog(true)}><ChevronDown /></IconButton>
         </div>
       </div>
-
-      {/* Center status URL tag if active */}
-      {activeUrl && (
-        <div className="hidden lg:flex items-center space-x-2 px-3.5 py-1.5 bg-[#161622] border border-[#2a2a3c] rounded-full text-xs text-gray-300 shadow-inner">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-          <span className="truncate max-w-[240px] font-medium">{activeUrl}</span>
+      {dialog && <Dialog title="Export mockup" onClose={() => setDialog(false)}>
+        <h3>File name</h3>
+        <input className="text-input" aria-label="File name" value={project.name} maxLength={68}
+          placeholder="Mockup" onChange={event => change({ name: event.target.value }, 'name')}
+          onBlur={() => { if (!project.name.trim()) change({ name: 'Untitled mockup' }, 'name') }} />
+        <h3>Format</h3>
+        <div className="segmented">
+          {['png', 'jpeg', 'webp'].map(type =>
+            <button key={type} aria-pressed={type === format} onClick={() => setOptions({ format: type, scale })}>{type.toUpperCase()}</button>)}
         </div>
-      )}
-
-      {/* Right Actions */}
-      <div className="flex items-center space-x-2.5">
-        {/* Hire Me on Upwork */}
-        <a
-          href={UPWORK_PROFILE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hidden sm:flex items-center space-x-2 px-3.5 py-2 bg-[#14a800]/10 hover:bg-[#14a800]/20 border border-[#14a800]/40 hover:border-[#14a800]/70 text-[#14a800] hover:text-[#1dbe00] rounded-xl text-xs font-semibold transition-all active:scale-95 group shadow-sm"
-        >
-          <User className="w-3.5 h-3.5 transition-transform group-hover:scale-110" />
-          <span>Hire Me on Upwork</span>
-          <ExternalLink className="w-3 h-3 opacity-60" />
-        </a>
-
-        {/* Export PNG */}
-        <button
-          onClick={onExportPng}
-          disabled={isExporting}
-          className="flex items-center space-x-2 px-5 py-2 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 disabled:opacity-50 text-white rounded-xl text-xs md:text-sm font-semibold shadow-lg shadow-indigo-600/30 ring-1 ring-white/20 transition-all active:scale-95 cursor-pointer"
-        >
-          {isExporting ? (
-            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-          ) : (
-            <Download className="w-4 h-4" />
-          )}
-          <span>{isExporting ? 'Exporting HD...' : 'Export High-Res PNG'}</span>
-        </button>
-      </div>
+        {format === 'jpeg' && project.background === 'clear' && <p>JPEG uses white for transparent areas.</p>}
+        <h3>Resolution</h3>
+        <Select label="Export resolution" value={scale} onChange={value => setOptions({ format, scale: Number(value) })}
+          options={Object.fromEntries([1, 2, 3].map(size => [size, `${size}×   ·   ${width * size} × ${height * size} px`]))} />
+        <button className="action" onClick={exportNow}><Download />Download {format.toUpperCase()}</button>
+        {navigator.clipboard?.write && <button className="plain-button" onClick={() => { setDialog(false); onExport(true) }}><Copy />Copy as PNG</button>}
+      </Dialog>}
     </header>
-  );
-};
+  )
+}

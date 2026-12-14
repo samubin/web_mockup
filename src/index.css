@@ -1,117 +1,102 @@
-@import "tailwindcss";
-
-@layer base {
-  body {
-    background-color: #08080c;
-    color: #e2e8f0;
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    overflow-x: hidden;
-  }
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
 }
 
-/* Custom Scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+:root {
+  font-family: Inter, 'Segoe UI', sans-serif;
+  color: #20212a;
+  background: #f5f6fa;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  --ink: #20212a;
+  --dim: #676a78;
+  --muted: #898c99;
+  --line: #e6e7ed;
+  --border: #dfe0e7;
+  --subtle: #f5f5f8;
+  --accent: #5e51ed;
+  --tint: #efedff;
+  --shade: 0 1px 2px #1f203008, 0 2px 6px #1f203004;
 }
 
-::-webkit-scrollbar-track {
-  background: #0d0d14;
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+body { font-size: 14px; overflow: hidden }
+button, input, select { margin: 0; padding: 0; background: none; border: 0; font: inherit; color: inherit; min-width: 0 }
+button, select, input[type="range"], input[type="color"] { cursor: pointer; -webkit-tap-highlight-color: transparent }
+button, .plain-button, .action, .icon-button, .select, .ratio-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 520;
+  line-height: 1.25;
+  transition: background-color .14s, color .14s, border-color .14s, box-shadow .14s;
 }
-
-::-webkit-scrollbar-thumb {
-  background: #252536;
-  border-radius: 4px;
+button:disabled { opacity: .4; cursor: default }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, [role=button]:focus-visible {
+  outline: 3px solid #968afa;
+  outline-offset: 2px;
 }
+button:not(:disabled):active { scale: .98 }
+svg.lucide { width: 17px; height: 17px; stroke-width: 1.85; flex-shrink: 0 }
+h1 { font-size: 20px; font-weight: 745; letter-spacing: -.95px; white-space: nowrap }
+h2 { font-size: 15px; line-height: 22px; letter-spacing: -.35px; font-weight: 665 }
+h3 { font-size: 13px; font-weight: 590; margin-top: 5px }
+p { line-height: 1.6; color: var(--dim); font-size: 13px }
+a { color: var(--accent); text-decoration: none }
+a:hover { text-decoration: underline }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #3c3c54;
+.icon-button { padding: 0; width: 32px; height: 32px; color: #555867; border-radius: 7px }
+.icon-button:enabled:hover, .zoom-readout:hover { background: #f0f0f5; color: var(--ink) }
+.icon-button[aria-pressed=true] { color: var(--accent); background: var(--tint) }
+.action, .plain-button {
+  border-radius: 9px;
+  padding: 0 16px;
+  height: 39px;
+  font-weight: 560;
+  font-size: 13px;
+  letter-spacing: -.15px;
+  box-shadow: var(--shade);
 }
+.action { background-color: var(--accent); color: white }
+.action:enabled:hover { background-color: #493adb }
+.plain-button { background: white; border: 1px solid var(--border) }
+.plain-button:hover, .select:hover, .ratio-control:hover { border-color: #c5c6d1; background-color: #fafafd }
 
-/* Animation Utilities */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.select, .text-input {
+  height: 39px;
+  width: 100%;
+  border: 1px solid var(--border);
+  box-shadow: var(--shade);
+  border-radius: 8px;
+  position: relative;
+  font-size: 13px;
+  font-weight: 480;
+  background: white;
 }
+.text-input { padding: 0 12px }
+.select select { appearance: none; padding: 0 32px 0 12px; width: 100%; height: 100%; border-radius: inherit; letter-spacing: -.18px }
+.select svg.lucide { pointer-events: none; position: absolute; width: 15px; right: 12px; color: var(--dim) }
+.single-model { justify-content: flex-start; padding-left: 12px }
 
-@keyframes pulseGlow {
-  0%, 100% {
-    opacity: 0.85;
-    filter: drop-shadow(0 0 4px rgba(236, 72, 153, 0.8));
-  }
-  50% {
-    opacity: 1;
-    filter: drop-shadow(0 0 8px rgba(236, 72, 153, 1));
-  }
+.segmented { background: #f1f2f6; padding: 4px; border-radius: 9px; display: flex; gap: 4px }
+.segmented button { height: 32px; flex: 1; border-radius: 6px; color: var(--dim); font-size: 12.5px; font-weight: 550 }
+.segmented svg.lucide { width: 15px; height: 15px }
+.segmented button:hover { color: var(--ink) }
+.segmented button[aria-pressed=true] { background: white; color: var(--ink); box-shadow: 0 1px 3px #1616331c, 0 0 0 1px #16163306 }
+.checker {
+  background-color: white;
+  background-image: conic-gradient(#e0e1e7 0 25%, transparent 25% 50%, #e0e1e7 50% 75%, transparent 75%);
+  background-size: 14px 14px;
 }
-
-@keyframes snapBadgePop {
-  0% {
-    transform: scale(0.85);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
+.spin { animation: spin 1s linear infinite }
+@keyframes spin { to { transform: rotate(360deg) } }
+@keyframes appear { from { opacity: 0; translate: 0 4px } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important }
 }
-
-.animate-fadeIn {
-  animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-pulseGlow {
-  animation: pulseGlow 1.5s ease-in-out infinite;
-}
-
-.animate-snapBadge {
-  animation: snapBadgePop 0.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-/* Studio Canvas Background Styles */
-.bg-studio-grid {
-  background-size: 24px 24px;
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-}
-
-.bg-glassmorphism {
-  background: rgba(22, 22, 32, 0.75);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-/* Range input styling */
-input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  background: #252536;
-  border-radius: 9999px;
-  outline: none;
-}
-
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #6366f1;
-  cursor: pointer;
-  box-shadow: 0 0 8px rgba(99, 102, 241, 0.6);
-  transition: transform 0.1s, background 0.1s;
-}
-
-input[type="range"]::-webkit-slider-thumb:hover {
-  transform: scale(1.2);
-  background: #818cf8;
-}
-
